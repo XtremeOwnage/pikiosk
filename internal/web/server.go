@@ -419,9 +419,18 @@ func (s *Server) run(w http.ResponseWriter, r *http.Request, cmd mqtt.Command) {
 }
 
 func (s *Server) toast(w http.ResponseWriter, r *http.Request) {
-	var cmd mqtt.Command
-	if !decode(w, r, &cmd) {
+	var req toastRequest
+	if !decode(w, r, &req) {
 		return
+	}
+	cmd := req.Command
+	if cmd.Level == "" && req.Type != "" {
+		level, ok := appriseLevels[req.Type]
+		if !ok {
+			writeErr(w, http.StatusBadRequest, fmt.Errorf("unknown type %q", req.Type))
+			return
+		}
+		cmd.Level = level
 	}
 	id, err := s.Kiosk.ShowToast(r.Context(), kiosk.ToastSpec{
 		ID: cmd.ID, Level: cmd.Level, Title: cmd.Title, Message: cmd.Message, Icon: cmd.Icon,

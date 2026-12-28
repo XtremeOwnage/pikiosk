@@ -123,8 +123,9 @@ var apiEndpoints = []apiEndpoint{
 		Notes:   "Without `id`, closes all windows except the configured ones. Configured windows close only through `PUT /api/config/pips`.",
 		Request: cmdType, Fields: []string{"id"}, Example: `{"id": "pip1"}`, Response: stateType, Docs: map[string]string{"id": "Window id."}},
 	{Method: "POST", Path: "/api/toast", Tag: "Overlays", Summary: "Show a toast, or update the one with the same `id`.",
-		Notes:   "Fields left out of an update keep their values. Unset `corner` and `duration` use the toast defaults (`PUT /api/config/toasts`).",
-		Request: cmdType, Fields: []string{"title", "message", "level", "icon", "duration", "sticky", "countdown", "progress", "corner", "sound", "id"},
+		Notes: "Fields left out of an update keep their values. Unset `corner` and `duration` use the toast defaults (`PUT /api/config/toasts`). " +
+			"Also takes an [Apprise](https://github.com/caronc/apprise/wiki/Notify_Custom_JSON) `json://` notification as is: `json://<kiosk>/api/toast?+Authorization=Bearer%20<token>`.",
+		Request: typeOf[toastRequest](), Fields: []string{"title", "message", "level", "type", "icon", "duration", "sticky", "countdown", "progress", "corner", "sound", "id", "version", "attachments"},
 		Example:  `{"title": "Front door", "message": "Someone is at the door", "level": "warning", "icon": "door", "duration": 20, "countdown": true}`,
 		Response: typeOf[toastResponse](),
 		Docs:     map[string]string{"duration": "Seconds on screen; none uses the level's default.", "corner": "`top-left`, `top-right`, `bottom-left` or `bottom-right`; none uses the configured default.", "id": "Toast id, 1-32 of `a-z`, `0-9`, `_` and `-`. An existing id updates that toast; none makes a new id such as `t1`."}},
@@ -223,6 +224,9 @@ var fieldTypes = map[string]reflect.Type{
 // fieldDocs describes fields whose Go source has no comment, keyed
 // package.Type.Field.
 var fieldDocs = map[string]string{
+	"web.toastRequest.Type":                "Apprise notification type, used when `level` is not set: `info`, `success`, `warning` or `failure` (shown as `error`).",
+	"web.toastRequest.Version":             "Sent by Apprise; ignored.",
+	"web.toastRequest.Attachments":         "Sent by Apprise; ignored.",
 	"audio.File.Data":                      "File contents.",
 	"audio.File.Name":                      "File name in the library.",
 	"audio.Sound.Builtin":                  "Shipped with pikiosk; cannot be deleted.",
