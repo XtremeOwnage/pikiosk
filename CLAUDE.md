@@ -20,4 +20,5 @@ Applies to code comments, UI text, docs, commit messages, PR bodies and release 
 - `shellcheck -S warning deploy/raspios/*.sh deploy/raspios/files/*.sh`
 - `nix build .#checks.x86_64-linux.vm` (stage new files with `git add` first; the flake only sees tracked files)
 - Docs: `netdocs build` in `docs-site/`
-- New API endpoints and MQTT commands need entries in `internal/web/api.md` and `docs-site/docs/reference/mqtt.md`.
+- `internal/web/api.md` and `openapi.json` are generated: add new endpoints to `internal/web/apispec.go`, then `go test ./internal/web -run TestAPIDocs -update`. The intro is `api-intro.md`.
+- New MQTT commands need entries in `docs-site/docs/reference/mqtt.md`.

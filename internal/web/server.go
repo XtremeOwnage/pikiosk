@@ -77,6 +77,7 @@ func (s *Server) Handler() http.Handler {
 	sub, _ := fs.Sub(static, "static")
 	mux.Handle("GET /", revalidate(sub, http.FileServerFS(sub)))
 	mux.HandleFunc("GET /api.html", serveAPIDocs)
+	mux.HandleFunc("GET /openapi.json", serveOpenAPI)
 
 	// Open endpoints.
 	mux.HandleFunc("GET /api/auth", s.authStatus)
@@ -233,24 +234,18 @@ func (s *Server) requireAuth(h http.HandlerFunc) http.Handler {
 func (s *Server) authStatus(w http.ResponseWriter, r *http.Request) {
 	cfg := s.Config.Get()
 	user, ok := s.user(r)
-	out := map[string]any{
-		"setup_required": cfg.PasswordHash == "",
-		"authenticated":  ok,
-		"device_name":    cfg.DeviceName,
-	}
+	out := authResponse{SetupRequired: cfg.PasswordHash == "", Authenticated: ok, DeviceName: cfg.DeviceName}
 	if ok {
-		out["user"] = user
+		out.User = user
 	}
 	if cfg.OIDC.Enabled {
-		out["oidc"] = map[string]string{"label": cmpOr(cfg.OIDC.ButtonLabel, "Sign in with SSO")}
+		out.OIDC = &oidcButton{Label: cmpOr(cfg.OIDC.ButtonLabel, "Sign in with SSO")}
 	}
 	writeJSON(w, out)
 }
 
 func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Password string `json:"password"`
-	}
+	var body passwordRequest
 	if !decode(w, r, &body) {
 		return
 	}
@@ -275,7 +270,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.newSession(w, "admin")
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
@@ -284,9 +279,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusTooManyRequests, errors.New("too many attempts, wait a minute"))
 		return
 	}
-	var body struct {
-		Password string `json:"password"`
-	}
+	var body passwordRequest
 	if !decode(w, r, &body) {
 		return
 	}
@@ -297,7 +290,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.newSession(w, "admin")
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
@@ -307,7 +300,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 		s.mu.Unlock()
 	}
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Path: "/", MaxAge: -1})
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 }
 
 func (s *Server) newSession(w http.ResponseWriter, user string) {
@@ -380,22 +373,19 @@ func (s *Server) welcome(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) getState(w http.ResponseWriter, r *http.Request) {
 	url, playing := s.Player.Playing()
-	bs := struct {
-		browser.Status
-		Title string `json:"title,omitempty"`
-	}{Status: s.Browser.Status()}
+	bs := browserState{Status: s.Browser.Status()}
 	tctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	bs.Title, _ = s.Browser.Title(tctx)
 	cancel()
-	writeJSON(w, map[string]any{
-		"state":   s.Kiosk.State(),
-		"browser": bs,
-		"player":  map[string]any{"playing": playing, "url": player.Redact(url), "last_error": s.Player.LastError()},
-		"mqtt":    s.MQTT.Status(),
-		"cast":    s.Cast.Status(),
-		"update":  s.Update.Status(),
-		"youtube": s.youtubeStatus(),
-		"device":  s.Stats(),
+	writeJSON(w, stateResponse{
+		State:   s.Kiosk.State(),
+		Browser: bs,
+		Player:  playerStatus{Playing: playing, URL: player.Redact(url), LastError: s.Player.LastError()},
+		MQTT:    s.MQTT.Status(),
+		Cast:    s.Cast.Status(),
+		Update:  s.Update.Status(),
+		YouTube: s.youtubeStatus(),
+		Device:  s.Stats(),
 	})
 }
 
@@ -442,7 +432,7 @@ func (s *Server) toast(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
-	writeJSON(w, map[string]string{"id": id})
+	writeJSON(w, toastResponse{ID: id})
 }
 
 // localOnly serves the kiosk's own pages, which run on the device without a
@@ -505,14 +495,12 @@ func (s *Server) toastTap(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusForbidden, errors.New("missing X-Pikiosk header"))
 		return
 	}
-	var body struct {
-		ID string `json:"id"`
-	}
+	var body idRequest
 	if !decode(w, r, &body) || body.ID == "" {
 		return
 	}
 	_ = s.Kiosk.DismissToast(body.ID)
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 }
 
 func (s *Server) screenshot(w http.ResponseWriter, r *http.Request) {
@@ -527,14 +515,7 @@ func (s *Server) screenshot(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) input(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Type string  `json:"type"` // click, scroll, text, key
-		X    float64 `json:"x"`
-		Y    float64 `json:"y"`
-		DY   float64 `json:"dy"`
-		Text string  `json:"text"`
-		Key  string  `json:"key"`
-	}
+	var body inputRequest
 	if !decode(w, r, &body) {
 		return
 	}
@@ -566,7 +547,7 @@ func (s *Server) clearBrowser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = s.Browser.Reload(r.Context())
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 }
 
 // --- sounds & events ---
@@ -610,7 +591,7 @@ func (s *Server) deleteSound(w http.ResponseWriter, r *http.Request) {
 	}
 	s.Kiosk.Emit("sound_deleted", name)
 	s.MQTT.PublishSounds()
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 }
 
 func (s *Server) getEvents(w http.ResponseWriter, r *http.Request) {
@@ -639,15 +620,11 @@ func (s *Server) update(w http.ResponseWriter, fn func(*config.Config) error) {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 }
 
 func (s *Server) putGeneral(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		DeviceName  string `json:"device_name"`
-		DeviceID    string `json:"device_id"`
-		DefaultView string `json:"default_view"`
-	}
+	var body generalRequest
 	if !decode(w, r, &body) {
 		return
 	}
@@ -661,12 +638,7 @@ func (s *Server) putGeneral(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) putViews(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Views       []config.View `json:"views"`
-		DefaultView string        `json:"default_view"`
-		// Renames maps old view names to new ones; rotations follow them.
-		Renames map[string]string `json:"renames,omitempty"`
-	}
+	var body viewsRequest
 	if !decode(w, r, &body) {
 		return
 	}
@@ -714,10 +686,7 @@ func (s *Server) putViews(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) putRotations(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Rotations       []config.Rotation `json:"rotations"`
-		DefaultRotation string            `json:"default_rotation"`
-	}
+	var body rotationsRequest
 	if !decode(w, r, &body) {
 		return
 	}
@@ -729,9 +698,7 @@ func (s *Server) putRotations(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) putPiPs(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		PiPs []config.PiP `json:"pips"`
-	}
+	var body pipsRequest
 	if !decode(w, r, &body) {
 		return
 	}
@@ -793,7 +760,7 @@ func (s *Server) republishDiscovery(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, err)
 		return
 	}
-	writeJSON(w, map[string]string{"topic": topic})
+	writeJSON(w, topicResponse{Topic: topic})
 }
 
 func (s *Server) clearRetained(w http.ResponseWriter, r *http.Request) {
@@ -802,7 +769,7 @@ func (s *Server) clearRetained(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, err)
 		return
 	}
-	writeJSON(w, map[string]any{"topics": topics})
+	writeJSON(w, topicsResponse{Topics: topics})
 }
 
 func (s *Server) linkYouTube(w http.ResponseWriter, r *http.Request) {
@@ -817,14 +784,15 @@ func (s *Server) linkYouTube(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadGateway, err)
 		return
 	}
-	writeJSON(w, map[string]string{"code": code})
+	writeJSON(w, codeResponse{Code: code})
 }
 
-func (s *Server) youtubeStatus() any {
+func (s *Server) youtubeStatus() *dial.Status {
 	if s.YouTube == nil {
 		return nil
 	}
-	return s.YouTube.Status()
+	st := s.YouTube.Status()
+	return &st
 }
 
 func (s *Server) putUpdateCheck(w http.ResponseWriter, r *http.Request) {
@@ -866,10 +834,7 @@ func (s *Server) putSleep(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Current string `json:"current"`
-		New     string `json:"new"`
-	}
+	var body changePasswordRequest
 	if !decode(w, r, &body) {
 		return
 	}
@@ -894,7 +859,7 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.newSession(w, "admin")
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 }
 
 func (s *Server) regenerateToken(w http.ResponseWriter, r *http.Request) {
@@ -903,7 +868,7 @@ func (s *Server) regenerateToken(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err)
 		return
 	}
-	writeJSON(w, map[string]string{"api_token": tok})
+	writeJSON(w, tokenResponse{APIToken: tok})
 }
 
 // --- network & system ---
@@ -927,10 +892,7 @@ func (s *Server) scanWiFi(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) connectWiFi(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		SSID     string `json:"ssid"`
-		Password string `json:"password"`
-	}
+	var body wifiConnectRequest
 	if !decode(w, r, &body) {
 		return
 	}
@@ -938,7 +900,7 @@ func (s *Server) connectWiFi(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 }
 
 func (s *Server) getWiFi(w http.ResponseWriter, r *http.Request) {
@@ -951,9 +913,7 @@ func (s *Server) getWiFi(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) wifiRadio(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		On bool `json:"on"`
-	}
+	var body onRequest
 	if !decode(w, r, &body) {
 		return
 	}
@@ -962,13 +922,11 @@ func (s *Server) wifiRadio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.Kiosk.Emit("network", map[bool]string{true: "Wi-Fi on", false: "Wi-Fi off"}[body.On])
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 }
 
 func (s *Server) forgetWiFi(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Name string `json:"name"`
-	}
+	var body nameRequest
 	if !decode(w, r, &body) {
 		return
 	}
@@ -977,7 +935,7 @@ func (s *Server) forgetWiFi(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.Kiosk.Emit("network", "forgot Wi-Fi "+body.Name)
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 }
 
 func (s *Server) setIPv4(w http.ResponseWriter, r *http.Request) {
@@ -990,7 +948,7 @@ func (s *Server) setIPv4(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
@@ -1016,14 +974,11 @@ func validateIPv4(s system.IPv4Settings) error {
 }
 
 func (s *Server) getSystem(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, map[string]any{
-		"info":      system.GetInfo(s.Version),
-		"api_token": s.Config.Get().APIToken,
-	})
+	writeJSON(w, systemResponse{Info: system.GetInfo(s.Version), APIToken: s.Config.Get().APIToken})
 }
 
 func (s *Server) reboot(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 	go func() {
 		time.Sleep(time.Second)
 		if err := system.Reboot(context.Background()); err != nil {
@@ -1038,7 +993,7 @@ func (s *Server) startUnit(unit string) http.HandlerFunc {
 			writeErr(w, http.StatusInternalServerError, err)
 			return
 		}
-		writeJSON(w, map[string]bool{"ok": true})
+		writeJSON(w, okResponse{OK: true})
 	}
 }
 
@@ -1054,9 +1009,7 @@ func (s *Server) unitStatus(unit string) http.HandlerFunc {
 }
 
 func (s *Server) setTimezone(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Timezone string `json:"timezone"`
-	}
+	var body timezoneRequest
 	if !decode(w, r, &body) {
 		return
 	}
@@ -1064,7 +1017,7 @@ func (s *Server) setTimezone(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, okResponse{OK: true})
 }
 
 // --- helpers ---
