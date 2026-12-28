@@ -27,7 +27,9 @@ Giving a window an `id` replaces the window with that id, so an automation can m
 
 ## Screen layout
 
-Sway hides floating windows behind a full-screen one. While a PiP window is open, the browser and the stream window leave full-screen mode and cover the screen as ordinary borderless windows; they go back to full screen when the last PiP closes.
+Sway hides floating windows behind a full-screen one. While a PiP window or a toast is open, the browser and the stream window leave full-screen mode and cover the screen as borderless floating windows, the browser with its toolbar above the top edge; they go back to full screen when the last one closes.
+
+Web windows and toasts belong to a second Chromium with its own profile (`chromium-windows` in the state directory) and DevTools port (the main port + 1). It starts with the first window and exits with the last. Sign-ins made in the main browser do not carry over; use the view's auth or headers settings.
 
 ## Printer view
 
