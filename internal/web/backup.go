@@ -58,10 +58,7 @@ func (s *Server) exportBackup(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) restoreBackup(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Backup   Backup   `json:"backup"`
-		Sections []string `json:"sections"`
-	}
+	var body restoreRequest
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBackup))
 	if err := dec.Decode(&body); err != nil {
 		writeErr(w, http.StatusBadRequest, fmt.Errorf("not a readable backup: %w", err))
@@ -98,5 +95,5 @@ func (s *Server) restoreBackup(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.Kiosk.Emit("backup", fmt.Sprintf("restored %v", body.Sections))
-	writeJSON(w, map[string]any{"ok": true, "sections": body.Sections, "sounds": restored})
+	writeJSON(w, restoreResponse{OK: true, Sections: body.Sections, Sounds: restored})
 }

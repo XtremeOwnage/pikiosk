@@ -1,0 +1,4789 @@
+{
+  "components": {
+    "schemas": {
+      "AirPlayStatus": {
+        "properties": {
+          "active": {
+            "description": "A device is casting.",
+            "type": "boolean"
+          },
+          "available": {
+            "description": "The AirPlay receiver (UxPlay) is installed.",
+            "type": "boolean"
+          },
+          "enabled": {
+            "description": "AirPlay is turned on in the configuration.",
+            "type": "boolean"
+          },
+          "last_error": {
+            "description": "Last receiver error.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name shown to AirPlay clients.",
+            "type": "string"
+          },
+          "running": {
+            "description": "The receiver is running.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Audio": {
+        "properties": {
+          "volume": {
+            "description": "Volume 0-100 applied at startup; -1 leaves the system volume alone.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Auth": {
+        "properties": {
+          "password": {
+            "description": "Password for `basic`.",
+            "type": "string"
+          },
+          "token": {
+            "description": "Token for `bearer` or `home_assistant` (a long-lived access token).",
+            "type": "string"
+          },
+          "type": {
+            "description": "Empty (none), `basic`, `bearer` or `home_assistant`. Credentials go only to the view's own origin.",
+            "type": "string"
+          },
+          "username": {
+            "description": "User name for `basic`.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AuthResponse": {
+        "properties": {
+          "authenticated": {
+            "description": "This client is logged in.",
+            "type": "boolean"
+          },
+          "device_name": {
+            "description": "Device name.",
+            "type": "string"
+          },
+          "oidc": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OidcButton"
+              }
+            ],
+            "description": "Present when single sign-on is on."
+          },
+          "setup_required": {
+            "description": "No password is set yet; `POST /api/setup` sets one.",
+            "type": "boolean"
+          },
+          "user": {
+            "description": "Logged-in user: `admin`, or the single sign-on user.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Backup": {
+        "description": "Backup is the exported file: the configuration and the uploaded sounds. Without secrets, passwords, tokens and header values are \"********\" and the admin password and API token are left out.",
+        "properties": {
+          "config": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Config"
+              }
+            ],
+            "description": "The configuration, as in `GET /api/config` (with secrets unless exported with `secrets=0`)."
+          },
+          "created": {
+            "description": "When the backup was made.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "format": {
+            "description": "Always `pikiosk-backup`.",
+            "type": "string"
+          },
+          "format_version": {
+            "description": "Backup format version, 1.",
+            "type": "integer"
+          },
+          "pikiosk_version": {
+            "description": "pikiosk version that made the backup.",
+            "type": "string"
+          },
+          "secrets": {
+            "description": "The backup includes passwords and tokens.",
+            "type": "boolean"
+          },
+          "sounds": {
+            "description": "Uploaded sounds.",
+            "items": {
+              "$ref": "#/components/schemas/File"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "BrowserState": {
+        "properties": {
+          "background_tabs": {
+            "description": "Views kept loaded in background tabs.",
+            "type": "integer"
+          },
+          "connected": {
+            "description": "kioskd is connected to Chromium over DevTools.",
+            "type": "boolean"
+          },
+          "last_error": {
+            "description": "Last Chromium start or connection error.",
+            "type": "string"
+          },
+          "restarts": {
+            "description": "Chromium restarts since kioskd started.",
+            "type": "integer"
+          },
+          "running": {
+            "description": "Chromium is running.",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "Title of the visible page.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Cast": {
+        "properties": {
+          "airplay": {
+            "description": "AirPlay runs an AirPlay receiver for screen mirroring, video and audio.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Name shown to AirPlay clients; empty uses the device name.",
+            "type": "string"
+          },
+          "pin": {
+            "description": "PIN asks a new client for a code shown on the screen.",
+            "type": "boolean"
+          },
+          "youtube": {
+            "description": "YouTube makes the kiosk show up in the YouTube app's cast menu (DIAL).",
+            "type": "boolean"
+          },
+          "youtube_keep_ready": {
+            "description": "YouTubeKeepReady keeps YouTube's TV app running in a background tab, so phones linked with a TV code can cast to the kiosk at any time.",
+            "type": "boolean"
+          },
+          "youtube_user_agent": {
+            "description": "YouTubeUserAgent overrides the TV user agent YouTube's TV app needs.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CodeResponse": {
+        "properties": {
+          "code": {
+            "description": "TV code to enter in the YouTube app.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Config": {
+        "properties": {
+          "api_token": {
+            "description": "Token for `Authorization: Bearer`.",
+            "type": "string"
+          },
+          "audio": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Audio"
+              }
+            ],
+            "description": "Volume at boot."
+          },
+          "cast": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Cast"
+              }
+            ],
+            "description": "AirPlay and YouTube casting."
+          },
+          "default_rotation": {
+            "description": "DefaultRotation starts at boot instead of the default view.",
+            "type": "string"
+          },
+          "default_view": {
+            "description": "View shown at boot when there is no default rotation.",
+            "type": "string"
+          },
+          "device_id": {
+            "description": "Id used in MQTT topics and Home Assistant: up to 48 lowercase letters, digits, `-` and `_`.",
+            "type": "string"
+          },
+          "device_name": {
+            "description": "Name shown in the web UI and Home Assistant.",
+            "type": "string"
+          },
+          "display": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Display"
+              }
+            ],
+            "description": "Screen settings."
+          },
+          "mqtt": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MQTT"
+              }
+            ],
+            "description": "MQTT broker."
+          },
+          "oidc": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OIDC"
+              }
+            ],
+            "description": "Single sign-on."
+          },
+          "pip_frame": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PiPFrame"
+              }
+            ],
+            "description": "Border around picture-in-picture windows."
+          },
+          "pips": {
+            "description": "PiPs stay open over every view.",
+            "items": {
+              "$ref": "#/components/schemas/PiP"
+            },
+            "type": "array"
+          },
+          "rotations": {
+            "description": "Rotations.",
+            "items": {
+              "$ref": "#/components/schemas/Rotation"
+            },
+            "type": "array"
+          },
+          "sleep": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Sleep"
+              }
+            ],
+            "description": "Screen sleep."
+          },
+          "toasts": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Toasts"
+              }
+            ],
+            "description": "Toast defaults."
+          },
+          "update_check": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateCheck"
+              }
+            ],
+            "description": "Release checks and automatic updates."
+          },
+          "views": {
+            "description": "Saved views.",
+            "items": {
+              "$ref": "#/components/schemas/View"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "DeviceStats": {
+        "description": "deviceStats documents the map that Server.Stats returns.",
+        "properties": {
+          "boot_time": {
+            "description": "Boot time, RFC 3339.",
+            "type": "string"
+          },
+          "browser_restarts": {
+            "description": "Chromium restarts since kioskd started.",
+            "type": "integer"
+          },
+          "cpu_temp_c": {
+            "description": "CPU temperature in °C.",
+            "type": "number"
+          },
+          "ip": {
+            "description": "First IPv4 address.",
+            "type": "string"
+          },
+          "load": {
+            "description": "One-minute load average.",
+            "type": "number"
+          },
+          "version": {
+            "description": "pikiosk version.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Display": {
+        "properties": {
+          "brightness": {
+            "description": "Brightness 0-100 set over DDC/CI at startup; -1 leaves the monitor alone.",
+            "type": "integer"
+          },
+          "hide_cursor_seconds": {
+            "description": "HideCursor hides the pointer after this many seconds; 0 never hides.",
+            "type": "integer"
+          },
+          "rotation": {
+            "description": "Rotation in degrees: 0, 90, 180 or 270.",
+            "type": "integer"
+          },
+          "scale": {
+            "description": "Output scale, 0.5-4; 1 is native resolution.",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Error": {
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Event": {
+        "description": "Event is one entry in the activity feed.",
+        "properties": {
+          "message": {
+            "description": "What happened.",
+            "type": "string"
+          },
+          "time": {
+            "description": "When.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "description": "Event type, such as `show_web`, `pip_opened` or `screen_off`.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "File": {
+        "description": "File is an uploaded sound as stored, for backups.",
+        "properties": {
+          "data": {
+            "description": "File contents.",
+            "format": "byte",
+            "type": "string"
+          },
+          "file": {
+            "description": "File name in the library.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Header": {
+        "properties": {
+          "name": {
+            "description": "Header name.",
+            "type": "string"
+          },
+          "value": {
+            "description": "Header value.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Interface": {
+        "properties": {
+          "addresses": {
+            "description": "Addresses in CIDR form.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "connection": {
+            "description": "NetworkManager connection name.",
+            "type": "string"
+          },
+          "device": {
+            "description": "Device name, such as `eth0`.",
+            "type": "string"
+          },
+          "dns": {
+            "description": "DNS servers.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "gateway": {
+            "description": "Default gateway.",
+            "type": "string"
+          },
+          "method": {
+            "description": "`auto` or `manual`.",
+            "type": "string"
+          },
+          "state": {
+            "description": "NetworkManager state, such as `connected`.",
+            "type": "string"
+          },
+          "type": {
+            "description": "`ethernet`, `wifi` and so on.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MQTT": {
+        "properties": {
+          "base_topic": {
+            "description": "Topic prefix, default `pikiosk/\u003cdevice id\u003e`.",
+            "type": "string"
+          },
+          "discovery": {
+            "description": "Publish Home Assistant discovery.",
+            "type": "boolean"
+          },
+          "discovery_prefix": {
+            "description": "Home Assistant discovery prefix, default `homeassistant`.",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Connect to the broker.",
+            "type": "boolean"
+          },
+          "host": {
+            "description": "Broker host name or address.",
+            "type": "string"
+          },
+          "password": {
+            "description": "Broker password.",
+            "type": "string"
+          },
+          "port": {
+            "description": "Broker port, default 1883.",
+            "type": "integer"
+          },
+          "tls": {
+            "description": "Connect with TLS.",
+            "type": "boolean"
+          },
+          "tls_insecure": {
+            "description": "Skip TLS certificate checks.",
+            "type": "boolean"
+          },
+          "username": {
+            "description": "Broker user name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OIDC": {
+        "description": "OIDC signs users in to the web UI through an OpenID Connect provider such as Authentik. The admin password keeps working alongside it.",
+        "properties": {
+          "allowed_groups": {
+            "description": "AllowedGroups limits sign-in to members of any of these groups (from the groups claim). Empty allows every user the provider lets through.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "button_label": {
+            "description": "ButtonLabel is shown on the login page.",
+            "type": "string"
+          },
+          "client_id": {
+            "description": "Client id registered with the provider.",
+            "type": "string"
+          },
+          "client_secret": {
+            "description": "ClientSecret is empty for a public client, which uses PKCE alone.",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Show the single sign-on button on the login page.",
+            "type": "boolean"
+          },
+          "issuer": {
+            "description": "Issuer is the provider's issuer URL; discovery is read from \u003cissuer\u003e/.well-known/openid-configuration.",
+            "type": "string"
+          },
+          "redirect_url": {
+            "description": "RedirectURL overrides http(s)://\u003chost the browser used\u003e/api/oidc/callback.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OidcButton": {
+        "properties": {
+          "label": {
+            "description": "Login button label.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OkResponse": {
+        "properties": {
+          "ok": {
+            "description": "Always `true`.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "OpenPiP": {
+        "description": "PiP is an open picture-in-picture window.",
+        "properties": {
+          "corner": {
+            "description": "`top-left`, `top-right`, `bottom-left` or `bottom-right`.",
+            "type": "string"
+          },
+          "error": {
+            "description": "Why the window is not showing.",
+            "type": "string"
+          },
+          "frame": {
+            "description": "Frame width override in pixels; -1 is none.",
+            "type": "integer"
+          },
+          "id": {
+            "description": "Window id; configured windows are `config-1`, `config-2`, ….",
+            "type": "string"
+          },
+          "pinned": {
+            "description": "Pinned windows come from the configuration and stay open.",
+            "type": "boolean"
+          },
+          "shown": {
+            "description": "The window is on screen.",
+            "type": "boolean"
+          },
+          "size": {
+            "description": "Width in percent of the screen.",
+            "type": "integer"
+          },
+          "until": {
+            "description": "When it closes; absent for no limit.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "view": {
+            "description": "View shown.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OpenToast": {
+        "description": "Toast is a notification card drawn over the screen.",
+        "properties": {
+          "corner": {
+            "description": "`top-left`, `top-right`, `bottom-left` or `bottom-right`.",
+            "type": "string"
+          },
+          "countdown": {
+            "description": "Countdown draws a bar that runs out when the toast closes.",
+            "type": "boolean"
+          },
+          "created": {
+            "description": "When the toast opened.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "duration": {
+            "description": "Duration is the toast's lifetime in seconds, for the countdown bar.",
+            "type": "number"
+          },
+          "icon": {
+            "description": "Icon is a built-in icon name, a short emoji, or an http(s) image URL.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Toast id.",
+            "type": "string"
+          },
+          "level": {
+            "description": "`info`, `success`, `warning`, `error` or `critical`.",
+            "type": "string"
+          },
+          "message": {
+            "description": "Body text.",
+            "type": "string"
+          },
+          "progress": {
+            "description": "Progress 0-100 draws a progress bar.",
+            "type": "number"
+          },
+          "title": {
+            "description": "Title.",
+            "type": "string"
+          },
+          "until": {
+            "description": "When it closes; absent until dismissed.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PiP": {
+        "description": "PiP is a picture-in-picture window kept open over every view.",
+        "properties": {
+          "corner": {
+            "description": "Corner is top-left, top-right, bottom-left or bottom-right.",
+            "type": "string"
+          },
+          "disabled": {
+            "description": "Keep the entry without opening the window.",
+            "type": "boolean"
+          },
+          "frame": {
+            "description": "Frame overrides the frame width in pixels; -1 means none.",
+            "type": "integer"
+          },
+          "size": {
+            "description": "Size is the width in percent of the screen; 0 means 25.",
+            "type": "integer"
+          },
+          "view": {
+            "description": "View name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PiPFrame": {
+        "description": "PiPFrame is the border drawn around picture-in-picture windows.",
+        "properties": {
+          "color": {
+            "description": "Color is #rrggbb; empty means #5a6472.",
+            "type": "string"
+          },
+          "width": {
+            "description": "Width in pixels, 0-20; nil means 3.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PlayerStatus": {
+        "properties": {
+          "last_error": {
+            "description": "Last mpv error.",
+            "type": "string"
+          },
+          "playing": {
+            "description": "A full-screen stream is playing.",
+            "type": "boolean"
+          },
+          "url": {
+            "description": "Stream URL, credentials removed.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReleaseStatus": {
+        "properties": {
+          "available": {
+            "description": "A newer release exists.",
+            "type": "boolean"
+          },
+          "checked_at": {
+            "description": "Last check.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "current": {
+            "description": "Installed version.",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Release checks are on.",
+            "type": "boolean"
+          },
+          "error": {
+            "description": "Last check error.",
+            "type": "string"
+          },
+          "last_auto": {
+            "description": "LastAuto is when the automatic update last started.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "latest": {
+            "description": "Latest release.",
+            "type": "string"
+          },
+          "published": {
+            "description": "When the latest release was published.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "repo": {
+            "description": "GitHub repository checked.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Release page.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RestoreResponse": {
+        "properties": {
+          "ok": {
+            "description": "Always `true`.",
+            "type": "boolean"
+          },
+          "sections": {
+            "description": "Parts restored.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sounds": {
+            "description": "Sounds restored.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Rotation": {
+        "description": "Rotation cycles through views; each step shows a view for Seconds.",
+        "properties": {
+          "items": {
+            "description": "Steps, in order.",
+            "items": {
+              "$ref": "#/components/schemas/RotationItem"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Rotation name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RotationItem": {
+        "properties": {
+          "disabled": {
+            "description": "Disabled skips this step without removing it.",
+            "type": "boolean"
+          },
+          "seconds": {
+            "description": "Seconds on screen, at least 3.",
+            "type": "integer"
+          },
+          "view": {
+            "description": "View name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SavedWiFi": {
+        "properties": {
+          "active": {
+            "description": "Currently connected.",
+            "type": "boolean"
+          },
+          "device": {
+            "description": "Device it is active on.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Connection name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Sleep": {
+        "properties": {
+          "idle_minutes": {
+            "description": "IdleMinutes turns the screen off after this long without input or commands; 0 disables.",
+            "type": "integer"
+          },
+          "schedule_enabled": {
+            "description": "Turn the screen off and on at fixed times.",
+            "type": "boolean"
+          },
+          "schedule_off": {
+            "description": "\"22:00\"",
+            "type": "string"
+          },
+          "schedule_on": {
+            "description": "\"06:30\"",
+            "type": "string"
+          },
+          "schedule_weekdays": {
+            "description": "Days the schedule applies, 0 = Sunday; empty is every day.",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "wake_on_command": {
+            "description": "WakeOnCommand turns the screen on when a view, URL or stream is shown.",
+            "type": "boolean"
+          },
+          "wake_on_input": {
+            "description": "WakeOnInput turns the screen back on when the touchscreen, mouse or keyboard is used.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Sound": {
+        "properties": {
+          "builtin": {
+            "description": "Shipped with pikiosk; cannot be deleted.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Name used by `play_sound` and toasts' `sound`.",
+            "type": "string"
+          },
+          "size": {
+            "description": "Size in bytes.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "State": {
+        "properties": {
+          "brightness": {
+            "description": "Monitor brightness 0-100 last set; -1 when not set.",
+            "type": "integer"
+          },
+          "cast_source": {
+            "description": "CastSource is \"airplay\" or \"youtube\" while casting.",
+            "type": "string"
+          },
+          "casting": {
+            "description": "Casting is true while a phone or computer is casting: AirPlay, or YouTube's TV app launched from a phone.",
+            "type": "boolean"
+          },
+          "last_activity": {
+            "description": "Last touch, mouse, keyboard or command.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "mode": {
+            "description": "`web`, `stream` or `idle`.",
+            "type": "string"
+          },
+          "pips": {
+            "description": "Open picture-in-picture windows.",
+            "items": {
+              "$ref": "#/components/schemas/OpenPiP"
+            },
+            "type": "array"
+          },
+          "revert_at": {
+            "description": "When a timed view, URL or stream ends.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "rotation": {
+            "description": "Current or last rotation.",
+            "type": "string"
+          },
+          "rotation_active": {
+            "description": "The rotation is running.",
+            "type": "boolean"
+          },
+          "rotation_index": {
+            "description": "Current step of the rotation, from 0.",
+            "type": "integer"
+          },
+          "screen": {
+            "description": "The screen is on.",
+            "type": "boolean"
+          },
+          "screen_reason": {
+            "description": "Why the screen last turned on or off: `manual`, `idle`, `schedule`, `input`, `command`, `cast` or `toast`.",
+            "type": "string"
+          },
+          "sound": {
+            "description": "Sound playing, if any.",
+            "type": "string"
+          },
+          "toasts": {
+            "description": "Open toasts, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/OpenToast"
+            },
+            "type": "array"
+          },
+          "url": {
+            "description": "URL showing.",
+            "type": "string"
+          },
+          "view": {
+            "description": "View showing; empty for a URL that is not a view.",
+            "type": "string"
+          },
+          "volume": {
+            "description": "Output volume 0-100 last set; -1 when not set.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "StateResponse": {
+        "properties": {
+          "browser": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BrowserState"
+              }
+            ],
+            "description": "Chromium."
+          },
+          "cast": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AirPlayStatus"
+              }
+            ],
+            "description": "AirPlay receiver."
+          },
+          "device": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeviceStats"
+              }
+            ],
+            "description": "Device health."
+          },
+          "mqtt": {
+            "description": "MQTT connection: `disabled`, `connecting`, `connected` or `disconnected: \u003cerror\u003e`.",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlayerStatus"
+              }
+            ],
+            "description": "Full-screen stream player (mpv)."
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/State"
+              }
+            ],
+            "description": "What the kiosk is showing."
+          },
+          "update": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseStatus"
+              }
+            ],
+            "description": "Release check."
+          },
+          "youtube": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/YouTubeStatus"
+              }
+            ],
+            "description": "YouTube cast receiver; null when not built in."
+          }
+        },
+        "type": "object"
+      },
+      "SystemInfo": {
+        "properties": {
+          "addresses": {
+            "description": "IPv4 addresses.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "generation": {
+            "description": "NixOS system generation; empty on Raspberry Pi OS.",
+            "type": "string"
+          },
+          "hostname": {
+            "description": "Host name.",
+            "type": "string"
+          },
+          "model": {
+            "description": "Hardware model.",
+            "type": "string"
+          },
+          "os_version": {
+            "description": "Operating system.",
+            "type": "string"
+          },
+          "rollback": {
+            "description": "Rollback is true on NixOS, where the previous generation can be booted.",
+            "type": "boolean"
+          },
+          "time": {
+            "description": "Current time on the device.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "timezone": {
+            "description": "Timezone.",
+            "type": "string"
+          },
+          "uptime": {
+            "description": "Time since boot.",
+            "type": "string"
+          },
+          "version": {
+            "description": "pikiosk version.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SystemResponse": {
+        "properties": {
+          "api_token": {
+            "description": "Token for `Authorization: Bearer`.",
+            "type": "string"
+          },
+          "info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SystemInfo"
+              }
+            ],
+            "description": "Device information."
+          }
+        },
+        "type": "object"
+      },
+      "ToastResponse": {
+        "properties": {
+          "id": {
+            "description": "Toast id, for updates and `POST /api/toast/dismiss`.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Toasts": {
+        "description": "Toasts holds toast defaults.",
+        "properties": {
+          "corner": {
+            "description": "Corner is where toasts without one go; empty means top-right.",
+            "type": "string"
+          },
+          "seconds": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Seconds is how long each level stays; 0 stays until dismissed. A missing level uses the built-in default.",
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "TokenResponse": {
+        "properties": {
+          "api_token": {
+            "description": "The new token.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TopicResponse": {
+        "properties": {
+          "topic": {
+            "description": "Discovery topic.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TopicsResponse": {
+        "properties": {
+          "topics": {
+            "description": "Topics cleared.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "UnitStatus": {
+        "properties": {
+          "active_state": {
+            "description": "systemd state: `active`, `activating`, `inactive` or `failed`.",
+            "type": "string"
+          },
+          "log": {
+            "description": "The last 60 log lines.",
+            "type": "string"
+          },
+          "result": {
+            "description": "systemd result of the last run, such as `success`.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateCheck": {
+        "description": "UpdateCheck asks GitHub for new pikiosk releases twice a day. It is on by default and only reports, unless Auto is on.",
+        "properties": {
+          "auto": {
+            "description": "Auto runs System -\u003e Update (packages and a newer pikiosk) once a day inside the window below. Needs the check on.",
+            "type": "boolean"
+          },
+          "auto_days": {
+            "description": "AutoDays are weekdays (0 = Sunday) the window applies to; empty is every day.",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "auto_from": {
+            "description": "AutoFrom and AutoTo bound the window, \"HH:MM\" local time. A window that ends before it starts runs past midnight.",
+            "type": "string"
+          },
+          "auto_to": {
+            "description": "End of the automatic update window, `HH:MM`.",
+            "type": "string"
+          },
+          "disabled": {
+            "description": "Turn the twice-daily GitHub release check off.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "View": {
+        "properties": {
+          "auth": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Auth"
+              }
+            ],
+            "description": "Credentials for web views."
+          },
+          "css": {
+            "description": "CSS is injected into every page of the view.",
+            "type": "string"
+          },
+          "disabled": {
+            "description": "Disabled views are skipped by rotations; they can still be shown directly.",
+            "type": "boolean"
+          },
+          "headers": {
+            "description": "Headers are added to requests to the view's own origin.",
+            "items": {
+              "$ref": "#/components/schemas/Header"
+            },
+            "type": "array"
+          },
+          "keep_loaded": {
+            "description": "KeepLoaded leaves a web view running in a background tab after another view is shown, so switching back is instant.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Unique name.",
+            "type": "string"
+          },
+          "refresh_seconds": {
+            "description": "RefreshSeconds reloads a web view periodically; 0 disables.",
+            "type": "integer"
+          },
+          "type": {
+            "description": "`web`, `stream` (played by mpv) or `printer` (Moonraker progress card).",
+            "type": "string"
+          },
+          "url": {
+            "description": "Page or stream URL; for `printer`, the Moonraker base URL.",
+            "type": "string"
+          },
+          "zoom": {
+            "description": "Zoom is the page zoom factor; 0 means 1.0.",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "WiFiNetwork": {
+        "properties": {
+          "active": {
+            "description": "Currently connected.",
+            "type": "boolean"
+          },
+          "security": {
+            "description": "Security, such as `WPA2`; empty for open.",
+            "type": "string"
+          },
+          "signal": {
+            "description": "Signal strength 0-100.",
+            "type": "integer"
+          },
+          "ssid": {
+            "description": "Network name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WiFiStatus": {
+        "description": "WiFiStatus is the Wi-Fi radio and the saved Wi-Fi networks.",
+        "properties": {
+          "radio": {
+            "description": "Wi-Fi is on.",
+            "type": "boolean"
+          },
+          "saved": {
+            "description": "Saved Wi-Fi networks.",
+            "items": {
+              "$ref": "#/components/schemas/SavedWiFi"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "YouTubeStatus": {
+        "description": "Status tells whether phones are finding the receiver.",
+        "properties": {
+          "enabled": {
+            "description": "The YouTube cast button is on.",
+            "type": "boolean"
+          },
+          "last_launch": {
+            "description": "When a phone last started a cast.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "last_search": {
+            "description": "LastSearch is the last time a phone (another host) searched for DIAL receivers; zero means none has reached the kiosk.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "port": {
+            "description": "DIAL HTTP port.",
+            "type": "integer"
+          },
+          "running": {
+            "description": "The DIAL receiver is running.",
+            "type": "boolean"
+          },
+          "search_from": {
+            "description": "Address of the last phone that searched.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "token": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "pikiosk REST API",
+    "version": "1"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/api/auth": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Whether a password is set and whether this client is logged in.",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/api/backup": {
+      "get": {
+        "parameters": [
+          {
+            "description": "`0` replaces passwords, tokens and header values with `********` and leaves out the admin password and API token.",
+            "in": "query",
+            "name": "secrets",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backup"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Download a backup.",
+        "tags": [
+          "Backup"
+        ]
+      }
+    },
+    "/api/backup/restore": {
+      "post": {
+        "description": "`********` in the backup keeps the current secret.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "backup": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Backup"
+                      }
+                    ],
+                    "description": "A backup from `GET /api/backup`."
+                  },
+                  "sections": {
+                    "description": "Parts to restore: `views` (views, rotations, PiPs, toast defaults), `sounds` (uploaded sounds and volume at boot), `mqtt`, `display` (display and sleep), `cast`, `sso`, `updates`, `device` (name and id), `access` (admin password and API token).",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "backup",
+                  "sections"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Restore parts of a backup.",
+        "tags": [
+          "Backup"
+        ]
+      }
+    },
+    "/api/brightness": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "value": 70
+              },
+              "schema": {
+                "properties": {
+                  "value": {
+                    "description": "Brightness 0-100.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Set monitor brightness over DDC/CI.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/browser/clear": {
+      "post": {
+        "description": "Logs out of every site.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete all cookies and site data, then reload.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/browser/restart": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Restart Chromium.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/cast/stop": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "End a YouTube cast and go back to what was showing.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/cast/youtube/link": {
+      "post": {
+        "description": "Takes up to a minute. Fails with 409 when the YouTube cast button is off.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Open YouTube's TV app at *Link with TV code* and return the code.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/command": {
+      "post": {
+        "description": "Takes the same body as the MQTT `…/cmd` topic. Each action uses the fields of its shortcut endpoint above.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "action": "view",
+                "duration": 60,
+                "name": "cameras"
+              },
+              "schema": {
+                "properties": {
+                  "action": {
+                    "description": "Command: `view`, `url`, `stream`, `stop_stream`, `reload`, `restart_browser`, `enable_view`, `disable_view`, `rotation`, `resume_rotation`, `stop_rotation`, `next`, `stop_cast`, `play_sound`, `stop_sound`, `volume`, `screen`, `wake`, `brightness`, `reboot`, `pip`, `close_pip`, `toast`, `dismiss_toast`.",
+                    "type": "string"
+                  },
+                  "corner": {
+                    "description": "`top-left`, `top-right`, `bottom-left` or `bottom-right`. PiPs default to `bottom-right`, toasts to the configured toast corner.",
+                    "type": "string"
+                  },
+                  "countdown": {
+                    "description": "Draw a bar that runs out when the toast closes.",
+                    "type": "boolean"
+                  },
+                  "duration": {
+                    "description": "Seconds. For views, URLs and streams: how long before going back; for PiPs and toasts: how long before closing. 0 or none: no limit, or the toast level's default.",
+                    "type": "number"
+                  },
+                  "frame": {
+                    "description": "PiP frame width in pixels, 0-20, or -1 for none; default from `PUT /api/config/pip_frame`.",
+                    "type": "integer"
+                  },
+                  "icon": {
+                    "description": "Toast icon: a built-in name (`info`, `success`, `check`, `warning`, `error`, `critical`, `bell`, `printer`, `camera`, `door`, `home`, `lock`, `power`, `bolt`, `thermometer`, `water`, `fire`, `download`, `clock`), an emoji, or an `http(s)` image URL. Defaults to the level's icon.",
+                    "type": "string"
+                  },
+                  "id": {
+                    "description": "PiP or toast id. An existing id replaces or updates that window or toast; an empty id makes a new one.",
+                    "type": "string"
+                  },
+                  "level": {
+                    "description": "Toast level: `info` (default), `success`, `warning`, `error` or `critical`.",
+                    "type": "string"
+                  },
+                  "message": {
+                    "description": "Toast body text, up to 1000 characters.",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "View, rotation or sound name.",
+                    "type": "string"
+                  },
+                  "on": {
+                    "description": "`true` for on, `false` for off.",
+                    "type": "boolean"
+                  },
+                  "path": {
+                    "description": "Sound name, a path inside the sound library, or an `http(s)` URL.",
+                    "type": "string"
+                  },
+                  "progress": {
+                    "description": "0-100: draw a progress bar and percentage on the toast.",
+                    "type": "number"
+                  },
+                  "size": {
+                    "description": "PiP width in percent of the screen, 10-60; default 25. The height is 9/16 of the width.",
+                    "type": "integer"
+                  },
+                  "sound": {
+                    "description": "Sound to play with the toast.",
+                    "type": "string"
+                  },
+                  "sticky": {
+                    "description": "Keep the toast until it is dismissed.",
+                    "type": "boolean"
+                  },
+                  "title": {
+                    "description": "Toast title, up to 200 characters.",
+                    "type": "string"
+                  },
+                  "url": {
+                    "description": "Page or stream URL.",
+                    "type": "string"
+                  },
+                  "value": {
+                    "description": "Brightness or volume, 0-100.",
+                    "type": "integer"
+                  },
+                  "volume": {
+                    "description": "Volume 0-100 for this sound only.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Run any command by action name.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/config": {
+      "get": {
+        "description": "Secrets read back as `********`; the password hash is left out.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Config"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The whole configuration.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/audio": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "volume": {
+                    "description": "Volume 0-100 applied at startup; -1 leaves the system volume alone.",
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Volume at boot.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/cast": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "airplay": {
+                    "description": "AirPlay runs an AirPlay receiver for screen mirroring, video and audio.",
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "description": "Name shown to AirPlay clients; empty uses the device name.",
+                    "type": "string"
+                  },
+                  "pin": {
+                    "description": "PIN asks a new client for a code shown on the screen.",
+                    "type": "boolean"
+                  },
+                  "youtube": {
+                    "description": "YouTube makes the kiosk show up in the YouTube app's cast menu (DIAL).",
+                    "type": "boolean"
+                  },
+                  "youtube_keep_ready": {
+                    "description": "YouTubeKeepReady keeps YouTube's TV app running in a background tab, so phones linked with a TV code can cast to the kiosk at any time.",
+                    "type": "boolean"
+                  },
+                  "youtube_user_agent": {
+                    "description": "YouTubeUserAgent overrides the TV user agent YouTube's TV app needs.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "AirPlay and YouTube casting.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/display": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "brightness": {
+                    "description": "Brightness 0-100 set over DDC/CI at startup; -1 leaves the monitor alone.",
+                    "type": "integer"
+                  },
+                  "hide_cursor_seconds": {
+                    "description": "HideCursor hides the pointer after this many seconds; 0 never hides.",
+                    "type": "integer"
+                  },
+                  "rotation": {
+                    "description": "Rotation in degrees: 0, 90, 180 or 270.",
+                    "type": "integer"
+                  },
+                  "scale": {
+                    "description": "Output scale, 0.5-4; 1 is native resolution.",
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Screen rotation, scale, brightness and cursor.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/general": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "default_view": {
+                    "description": "View shown at boot.",
+                    "type": "string"
+                  },
+                  "device_id": {
+                    "description": "Id used in MQTT topics: up to 48 lowercase letters, digits, `-` and `_`.",
+                    "type": "string"
+                  },
+                  "device_name": {
+                    "description": "Name shown in the web UI and Home Assistant.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Device name, id and default view.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/mqtt": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "base_topic": {
+                    "description": "Topic prefix, default `pikiosk/\u003cdevice id\u003e`.",
+                    "type": "string"
+                  },
+                  "discovery": {
+                    "description": "Publish Home Assistant discovery.",
+                    "type": "boolean"
+                  },
+                  "discovery_prefix": {
+                    "description": "Home Assistant discovery prefix, default `homeassistant`.",
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "description": "Connect to the broker.",
+                    "type": "boolean"
+                  },
+                  "host": {
+                    "description": "Broker host name or address.",
+                    "type": "string"
+                  },
+                  "password": {
+                    "description": "Broker password.",
+                    "type": "string"
+                  },
+                  "port": {
+                    "description": "Broker port, default 1883.",
+                    "type": "integer"
+                  },
+                  "tls": {
+                    "description": "Connect with TLS.",
+                    "type": "boolean"
+                  },
+                  "tls_insecure": {
+                    "description": "Skip TLS certificate checks.",
+                    "type": "boolean"
+                  },
+                  "username": {
+                    "description": "Broker user name.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "MQTT broker and Home Assistant discovery.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/oidc": {
+      "put": {
+        "description": "When enabled, the issuer's discovery document must be reachable or the save is refused.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "allowed_groups": {
+                    "description": "AllowedGroups limits sign-in to members of any of these groups (from the groups claim). Empty allows every user the provider lets through.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "button_label": {
+                    "description": "ButtonLabel is shown on the login page.",
+                    "type": "string"
+                  },
+                  "client_id": {
+                    "description": "Client id registered with the provider.",
+                    "type": "string"
+                  },
+                  "client_secret": {
+                    "description": "ClientSecret is empty for a public client, which uses PKCE alone.",
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "description": "Show the single sign-on button on the login page.",
+                    "type": "boolean"
+                  },
+                  "issuer": {
+                    "description": "Issuer is the provider's issuer URL; discovery is read from \u003cissuer\u003e/.well-known/openid-configuration.",
+                    "type": "string"
+                  },
+                  "redirect_url": {
+                    "description": "RedirectURL overrides http(s)://\u003chost the browser used\u003e/api/oidc/callback.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Single sign-on.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/pip_frame": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "color": "#5a6472",
+                "width": 3
+              },
+              "schema": {
+                "properties": {
+                  "color": {
+                    "description": "Color is #rrggbb; empty means #5a6472.",
+                    "type": "string"
+                  },
+                  "width": {
+                    "description": "Width in pixels, 0-20; nil means 3.",
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Border around picture-in-picture windows.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/pips": {
+      "put": {
+        "description": "Their ids in the state are `config-1`, `config-2`, … in this order.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "pips": {
+                    "description": "Windows, in order.",
+                    "items": {
+                      "$ref": "#/components/schemas/PiP"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Picture-in-picture windows kept open over every view.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/rotations": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "default_rotation": {
+                    "description": "Rotation started at boot; empty shows the default view.",
+                    "type": "string"
+                  },
+                  "rotations": {
+                    "description": "All rotations.",
+                    "items": {
+                      "$ref": "#/components/schemas/Rotation"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Replace the rotations.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/sleep": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "idle_minutes": {
+                    "description": "IdleMinutes turns the screen off after this long without input or commands; 0 disables.",
+                    "type": "integer"
+                  },
+                  "schedule_enabled": {
+                    "description": "Turn the screen off and on at fixed times.",
+                    "type": "boolean"
+                  },
+                  "schedule_off": {
+                    "description": "\"22:00\"",
+                    "type": "string"
+                  },
+                  "schedule_on": {
+                    "description": "\"06:30\"",
+                    "type": "string"
+                  },
+                  "schedule_weekdays": {
+                    "description": "Days the schedule applies, 0 = Sunday; empty is every day.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "wake_on_command": {
+                    "description": "WakeOnCommand turns the screen on when a view, URL or stream is shown.",
+                    "type": "boolean"
+                  },
+                  "wake_on_input": {
+                    "description": "WakeOnInput turns the screen back on when the touchscreen, mouse or keyboard is used.",
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Screen sleep and the daily schedule.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/toasts": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "corner": "top-right",
+                "seconds": {
+                  "critical": 0,
+                  "error": 0,
+                  "info": 8,
+                  "success": 8,
+                  "warning": 15
+                }
+              },
+              "schema": {
+                "properties": {
+                  "corner": {
+                    "description": "Corner is where toasts without one go; empty means top-right.",
+                    "type": "string"
+                  },
+                  "seconds": {
+                    "additionalProperties": {
+                      "type": "integer"
+                    },
+                    "description": "Seconds is how long each level stays; 0 stays until dismissed. A missing level uses the built-in default.",
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Toast defaults.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/update_check": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "auto": {
+                    "description": "Auto runs System -\u003e Update (packages and a newer pikiosk) once a day inside the window below. Needs the check on.",
+                    "type": "boolean"
+                  },
+                  "auto_days": {
+                    "description": "AutoDays are weekdays (0 = Sunday) the window applies to; empty is every day.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "auto_from": {
+                    "description": "AutoFrom and AutoTo bound the window, \"HH:MM\" local time. A window that ends before it starts runs past midnight.",
+                    "type": "string"
+                  },
+                  "auto_to": {
+                    "description": "End of the automatic update window, `HH:MM`.",
+                    "type": "string"
+                  },
+                  "disabled": {
+                    "description": "Turn the twice-daily GitHub release check off.",
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Release checks and automatic updates.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/config/views": {
+      "put": {
+        "description": "Rotations, picture-in-picture windows and the default view follow a view renamed in `renames`.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "default_view": {
+                    "description": "View shown at boot.",
+                    "type": "string"
+                  },
+                  "renames": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Old name to new name, for views renamed in this request.",
+                    "type": "object"
+                  },
+                  "views": {
+                    "description": "All views; a view left out is deleted.",
+                    "items": {
+                      "$ref": "#/components/schemas/View"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Replace the views.",
+        "tags": [
+          "Configuration"
+        ]
+      }
+    },
+    "/api/events": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Event"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The latest activity entries, newest last.",
+        "tags": [
+          "State"
+        ]
+      }
+    },
+    "/api/input": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "type": "click",
+                "x": 0.5,
+                "y": 0.5
+              },
+              "schema": {
+                "properties": {
+                  "dy": {
+                    "description": "Scroll distance in pixels; positive scrolls down (`scroll`).",
+                    "type": "number"
+                  },
+                  "key": {
+                    "description": "`Enter`, `Tab`, `Backspace`, `Escape`, `ArrowUp`, `ArrowDown`, `ArrowLeft` or `ArrowRight` (`key`).",
+                    "type": "string"
+                  },
+                  "text": {
+                    "description": "Text typed into the focused field (`text`).",
+                    "type": "string"
+                  },
+                  "type": {
+                    "description": "`click`, `scroll`, `text` or `key`.",
+                    "type": "string"
+                  },
+                  "x": {
+                    "description": "Horizontal position as a fraction of the screen, 0-1 (`click`, `scroll`).",
+                    "type": "number"
+                  },
+                  "y": {
+                    "description": "Vertical position as a fraction of the screen, 0-1 (`click`, `scroll`).",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "204 No Content."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send a click, scroll, text or key press to the visible page.",
+        "tags": [
+          "State"
+        ]
+      }
+    },
+    "/api/login": {
+      "post": {
+        "description": "Five wrong passwords in a minute from one address block it for a minute.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "password": {
+                    "description": "Admin password, at least 8 characters for setup.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Log in and get a session cookie.",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/api/logout": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "End the session.",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/api/mqtt/clear": {
+      "post": {
+        "description": "Removes the device from Home Assistant until the next reconnect or `POST /api/mqtt/discovery`.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete this kiosk's retained messages.",
+        "tags": [
+          "MQTT"
+        ]
+      }
+    },
+    "/api/mqtt/discovery": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Publish discovery, state, sound list and availability again.",
+        "tags": [
+          "MQTT"
+        ]
+      }
+    },
+    "/api/network": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Interface"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Network interfaces and their connections.",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/network/ipv4": {
+      "post": {
+        "description": "The response is sent before the change applies.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "address": "10.0.0.5/24",
+                "connection": "Wired connection 1",
+                "dns": [
+                  "10.0.0.1"
+                ],
+                "gateway": "10.0.0.1",
+                "method": "manual"
+              },
+              "schema": {
+                "properties": {
+                  "address": {
+                    "description": "Address in CIDR form, such as `10.0.0.5/24` (manual).",
+                    "type": "string"
+                  },
+                  "connection": {
+                    "description": "NetworkManager connection name, from `GET /api/network`.",
+                    "type": "string"
+                  },
+                  "dns": {
+                    "description": "DNS servers (manual).",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "gateway": {
+                    "description": "Default gateway (manual).",
+                    "type": "string"
+                  },
+                  "method": {
+                    "description": "`auto` (DHCP) or `manual`.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "connection",
+                  "method"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a connection's IPv4 addressing.",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/network/wifi": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WiFiStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Whether Wi-Fi is on, and the saved networks.",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/network/wifi/connect": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "password": {
+                    "description": "Network password; empty for open networks.",
+                    "type": "string"
+                  },
+                  "ssid": {
+                    "description": "Network name.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ssid"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Join a Wi-Fi network.",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/network/wifi/forget": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "MyNetwork"
+              },
+              "schema": {
+                "properties": {
+                  "name": {
+                    "description": "Saved network name, from `GET /api/network/wifi`.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a saved Wi-Fi network.",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/network/wifi/radio": {
+      "post": {
+        "description": "Stays off after reboots. Ethernet is not affected.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "on": false
+              },
+              "schema": {
+                "properties": {
+                  "on": {
+                    "description": "`true` turns Wi-Fi on.",
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Turn Wi-Fi on or off.",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/network/wifi/scan": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WiFiNetwork"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Scan for Wi-Fi networks.",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/oidc/callback": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Redirect to the web UI with a session cookie."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Single sign-on return address.",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/api/oidc/login": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Redirect to the identity provider."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Start single sign-on.",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/api/password": {
+      "post": {
+        "description": "Ends every other session.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "current": {
+                    "description": "Current password.",
+                    "type": "string"
+                  },
+                  "new": {
+                    "description": "New password, at least 8 characters.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "current",
+                  "new"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the admin password.",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/api/pip": {
+      "post": {
+        "description": "Windows in the same corner stack toward the middle of the screen. An existing `id` replaces that window.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "corner": "top-right",
+                "duration": 600,
+                "frame": 4,
+                "id": "printer",
+                "name": "printer",
+                "size": 25
+              },
+              "schema": {
+                "properties": {
+                  "corner": {
+                    "description": "`top-left`, `top-right`, `bottom-left` or `bottom-right`. PiPs default to `bottom-right`, toasts to the configured toast corner.",
+                    "type": "string"
+                  },
+                  "duration": {
+                    "description": "Seconds before the window closes; none keeps it open.",
+                    "type": "number"
+                  },
+                  "frame": {
+                    "description": "PiP frame width in pixels, 0-20, or -1 for none; default from `PUT /api/config/pip_frame`.",
+                    "type": "integer"
+                  },
+                  "id": {
+                    "description": "Window id, 1-32 of `a-z`, `0-9`, `_` and `-`; not starting with `config-`. An existing id replaces that window; none makes a new id such as `pip1`.",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "View name.",
+                    "type": "string"
+                  },
+                  "size": {
+                    "description": "PiP width in percent of the screen, 10-60; default 25. The height is 9/16 of the width.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state; `pips` lists the open windows."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Open a view in a picture-in-picture window.",
+        "tags": [
+          "Overlays"
+        ]
+      }
+    },
+    "/api/pip/close": {
+      "post": {
+        "description": "Without `id`, closes all windows except the configured ones. Configured windows close only through `PUT /api/config/pips`.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "id": "pip1"
+              },
+              "schema": {
+                "properties": {
+                  "id": {
+                    "description": "Window id.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Close a picture-in-picture window.",
+        "tags": [
+          "Overlays"
+        ]
+      }
+    },
+    "/api/reload": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Reload the visible page.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/rotation": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "daytime"
+              },
+              "schema": {
+                "properties": {
+                  "name": {
+                    "description": "Rotation name.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start a rotation from its first view.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/rotation/next": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Skip to the next view of the running rotation.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/rotation/resume": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Resume the last rotation where it stopped, or start the boot rotation.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/rotation/stop": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stay on the current view.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/screen": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "on": false
+              },
+              "schema": {
+                "properties": {
+                  "on": {
+                    "description": "`true` turns the screen on.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "on"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Turn the screen on or off.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/screenshot": {
+      "get": {
+        "description": "Streams, picture-in-picture windows, toasts and AirPlay are drawn over the browser and do not appear.",
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {}
+            },
+            "description": "JPEG image."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A JPEG of the browser page.",
+        "tags": [
+          "State"
+        ]
+      }
+    },
+    "/api/setup": {
+      "post": {
+        "description": "Fails with 409 once a password is set.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "password": {
+                    "description": "Admin password, at least 8 characters for setup.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Set the first password and log in.",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/api/sound/play": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "path": "chime",
+                "volume": 80
+              },
+              "schema": {
+                "properties": {
+                  "path": {
+                    "description": "Sound name, a path inside the sound library, or an `http(s)` URL.",
+                    "type": "string"
+                  },
+                  "volume": {
+                    "description": "Volume 0-100 for this sound only.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Play a sound.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/sound/stop": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop the sound.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/sounds": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Sound"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the sound library.",
+        "tags": [
+          "Sounds"
+        ]
+      },
+      "post": {
+        "description": "`multipart/form-data` with the file in field `file`: mp3, ogg, opus, wav, flac, m4a or aac. With a session cookie instead of a token, send the header `X-Pikiosk: 1`.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sound"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Upload a sound.",
+        "tags": [
+          "Sounds"
+        ]
+      }
+    },
+    "/api/sounds/{name}": {
+      "delete": {
+        "description": "Built-in sounds cannot be deleted.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete an uploaded sound.",
+        "tags": [
+          "Sounds"
+        ]
+      }
+    },
+    "/api/state": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Everything the web UI shows on its Control page.",
+        "tags": [
+          "State"
+        ]
+      }
+    },
+    "/api/stream": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "duration": 30,
+                "url": "rtsp://camera/stream"
+              },
+              "schema": {
+                "properties": {
+                  "duration": {
+                    "description": "Seconds before going back to what was showing; none keeps it until the next command.",
+                    "type": "number"
+                  },
+                  "url": {
+                    "description": "Stream URL: anything mpv plays, such as RTSP, HLS or an MJPEG page.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Play a video stream full screen in mpv.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/stream/stop": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop the stream and go back to what was showing.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/system": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Device information and the API token.",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/api/system/reboot": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Reboot.",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/api/system/rollback": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Go back to the pikiosk version before the last update.",
+        "tags": [
+          "Updates"
+        ]
+      }
+    },
+    "/api/system/timezone": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "timezone": "America/Chicago"
+              },
+              "schema": {
+                "properties": {
+                  "timezone": {
+                    "description": "IANA timezone name.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "timezone"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Set the timezone.",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/api/system/update": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Progress of the last system update.",
+        "tags": [
+          "Updates"
+        ]
+      },
+      "post": {
+        "description": "Progress in `GET /api/system/update`.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start a system update (OS packages and pikiosk).",
+        "tags": [
+          "Updates"
+        ]
+      }
+    },
+    "/api/toast": {
+      "post": {
+        "description": "Fields left out of an update keep their values. Unset `corner` and `duration` use the toast defaults (`PUT /api/config/toasts`).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "countdown": true,
+                "duration": 20,
+                "icon": "door",
+                "level": "warning",
+                "message": "Someone is at the door",
+                "title": "Front door"
+              },
+              "schema": {
+                "properties": {
+                  "corner": {
+                    "description": "`top-left`, `top-right`, `bottom-left` or `bottom-right`; none uses the configured default.",
+                    "type": "string"
+                  },
+                  "countdown": {
+                    "description": "Draw a bar that runs out when the toast closes.",
+                    "type": "boolean"
+                  },
+                  "duration": {
+                    "description": "Seconds on screen; none uses the level's default.",
+                    "type": "number"
+                  },
+                  "icon": {
+                    "description": "Toast icon: a built-in name (`info`, `success`, `check`, `warning`, `error`, `critical`, `bell`, `printer`, `camera`, `door`, `home`, `lock`, `power`, `bolt`, `thermometer`, `water`, `fire`, `download`, `clock`), an emoji, or an `http(s)` image URL. Defaults to the level's icon.",
+                    "type": "string"
+                  },
+                  "id": {
+                    "description": "Toast id, 1-32 of `a-z`, `0-9`, `_` and `-`. An existing id updates that toast; none makes a new id such as `t1`.",
+                    "type": "string"
+                  },
+                  "level": {
+                    "description": "Toast level: `info` (default), `success`, `warning`, `error` or `critical`.",
+                    "type": "string"
+                  },
+                  "message": {
+                    "description": "Toast body text, up to 1000 characters.",
+                    "type": "string"
+                  },
+                  "progress": {
+                    "description": "0-100: draw a progress bar and percentage on the toast.",
+                    "type": "number"
+                  },
+                  "sound": {
+                    "description": "Sound to play with the toast.",
+                    "type": "string"
+                  },
+                  "sticky": {
+                    "description": "Keep the toast until it is dismissed.",
+                    "type": "boolean"
+                  },
+                  "title": {
+                    "description": "Toast title, up to 200 characters.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToastResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show a toast, or update the one with the same `id`.",
+        "tags": [
+          "Overlays"
+        ]
+      }
+    },
+    "/api/toast/dismiss": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "id": "door"
+              },
+              "schema": {
+                "properties": {
+                  "id": {
+                    "description": "Toast id.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Dismiss a toast; without `id`, all of them.",
+        "tags": [
+          "Overlays"
+        ]
+      }
+    },
+    "/api/token": {
+      "post": {
+        "description": "The old token stops working.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make a new API token.",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/api/update": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The pikiosk release check.",
+        "tags": [
+          "Updates"
+        ]
+      }
+    },
+    "/api/update/check": {
+      "post": {
+        "description": "Fails when release checks are off.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Check GitHub for a release now.",
+        "tags": [
+          "Updates"
+        ]
+      }
+    },
+    "/api/url": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "duration": 30,
+                "url": "https://example.com"
+              },
+              "schema": {
+                "properties": {
+                  "duration": {
+                    "description": "Seconds before going back to what was showing; none keeps it until the next command.",
+                    "type": "number"
+                  },
+                  "url": {
+                    "description": "Page URL.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show a web page that is not a saved view.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/view": {
+      "post": {
+        "description": "A timed view pauses the running rotation, which continues afterwards; an untimed one stops the rotation.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "duration": 60,
+                "name": "cameras"
+              },
+              "schema": {
+                "properties": {
+                  "duration": {
+                    "description": "Seconds before going back to what was showing; none keeps it until the next command.",
+                    "type": "number"
+                  },
+                  "name": {
+                    "description": "View name.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show a saved view.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/view/disable": {
+      "post": {
+        "description": "It can still be shown with `POST /api/view`.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "cameras"
+              },
+              "schema": {
+                "properties": {
+                  "name": {
+                    "description": "View name.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Skip a view in rotations.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/view/enable": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "cameras"
+              },
+              "schema": {
+                "properties": {
+                  "name": {
+                    "description": "View name.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Include a view in rotations.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    },
+    "/api/volume": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "value": 50
+              },
+              "schema": {
+                "properties": {
+                  "value": {
+                    "description": "Volume 0-100.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "The kiosk state after the command."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Set the output volume.",
+        "tags": [
+          "Commands"
+        ]
+      }
+    }
+  },
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "description": "Change what the kiosk shows or plays. Each returns the kiosk state after the command runs. A `duration` in seconds shows something for that long; 0 or none shows it until the next command.",
+      "name": "Commands"
+    },
+    {
+      "description": "Picture-in-picture windows and toasts.",
+      "name": "Overlays"
+    },
+    {
+      "description": "What the kiosk is doing, its activity feed, a screenshot and remote input.",
+      "name": "State"
+    },
+    {
+      "description": "The sound library.",
+      "name": "Sounds"
+    },
+    {
+      "description": "Read and change the saved configuration. `PUT` endpoints replace the whole section and return `{\"ok\": true}`. Passwords, tokens and header values read back as `********`; sending `********` keeps the stored value.",
+      "name": "Configuration"
+    },
+    {
+      "description": "Home Assistant discovery and retained messages.",
+      "name": "MQTT"
+    },
+    {
+      "description": "pikiosk release checks and system updates.",
+      "name": "Updates"
+    },
+    {
+      "description": "Export and restore the configuration and sounds.",
+      "name": "Backup"
+    },
+    {
+      "description": "Interfaces, Wi-Fi and IPv4 addressing.",
+      "name": "Network"
+    },
+    {
+      "description": "Device information, password, API token, timezone and reboot.",
+      "name": "System"
+    },
+    {
+      "description": "Login for the web UI. These need no token.",
+      "name": "Session"
+    }
+  ]
+}

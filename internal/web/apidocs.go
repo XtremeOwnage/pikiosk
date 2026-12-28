@@ -8,6 +8,7 @@ import (
 
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
+	"github.com/yuin/goldmark/parser"
 )
 
 // api.md is also the REST API page of the documentation site.
@@ -15,9 +16,12 @@ import (
 //go:embed api.md
 var apiMarkdown []byte
 
+//go:embed openapi.json
+var openAPIDoc []byte
+
 var apiPage = sync.OnceValue(func() []byte {
 	var body bytes.Buffer
-	md := goldmark.New(goldmark.WithExtensions(extension.GFM))
+	md := goldmark.New(goldmark.WithExtensions(extension.GFM), goldmark.WithParserOptions(parser.WithAutoHeadingID()))
 	if err := md.Convert(apiMarkdown, &body); err != nil {
 		return []byte("API docs failed to render: " + err.Error())
 	}
@@ -34,6 +38,11 @@ var apiPage = sync.OnceValue(func() []byte {
 	out.WriteString("</main></body></html>\n")
 	return out.Bytes()
 })
+
+func serveOpenAPI(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(openAPIDoc)
+}
 
 func serveAPIDocs(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
