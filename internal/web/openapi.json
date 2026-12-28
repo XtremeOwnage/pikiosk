@@ -4223,7 +4223,7 @@
     },
     "/api/toast": {
       "post": {
-        "description": "Fields left out of an update keep their values. Unset `corner` and `duration` use the toast defaults (`PUT /api/config/toasts`).",
+        "description": "Fields left out of an update keep their values. Unset `corner` and `duration` use the toast defaults (`PUT /api/config/toasts`). Also takes an [Apprise](https://github.com/caronc/apprise/wiki/Notify_Custom_JSON) `json://` notification as is: `json://\u003ckiosk\u003e/api/toast?+Authorization=Bearer%20\u003ctoken\u003e`.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4237,6 +4237,11 @@
               },
               "schema": {
                 "properties": {
+                  "attachments": {
+                    "description": "Sent by Apprise; ignored.",
+                    "items": {},
+                    "type": "array"
+                  },
                   "corner": {
                     "description": "`top-left`, `top-right`, `bottom-left` or `bottom-right`; none uses the configured default.",
                     "type": "string"
@@ -4279,6 +4284,14 @@
                   },
                   "title": {
                     "description": "Toast title, up to 200 characters.",
+                    "type": "string"
+                  },
+                  "type": {
+                    "description": "Apprise notification type, used when `level` is not set: `info`, `success`, `warning` or `failure` (shown as `error`).",
+                    "type": "string"
+                  },
+                  "version": {
+                    "description": "Sent by Apprise; ignored.",
                     "type": "string"
                   }
                 },

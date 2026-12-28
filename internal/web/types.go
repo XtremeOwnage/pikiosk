@@ -6,6 +6,7 @@ import (
 	"github.com/XtremeOwnage/pikiosk/internal/config"
 	"github.com/XtremeOwnage/pikiosk/internal/dial"
 	"github.com/XtremeOwnage/pikiosk/internal/kiosk"
+	"github.com/XtremeOwnage/pikiosk/internal/mqtt"
 	"github.com/XtremeOwnage/pikiosk/internal/system"
 	"github.com/XtremeOwnage/pikiosk/internal/update"
 )
@@ -157,3 +158,14 @@ type restoreResponse struct {
 	Sections []string `json:"sections"`
 	Sounds   int      `json:"sounds"`
 }
+
+// toastRequest is a toast command that also takes the payload of an Apprise
+// json:// notification.
+type toastRequest struct {
+	mqtt.Command
+	Type        string `json:"type,omitempty"`
+	Version     string `json:"version,omitempty"`
+	Attachments []any  `json:"attachments,omitempty"`
+}
+
+var appriseLevels = map[string]string{"info": "info", "success": "success", "warning": "warning", "failure": "error"}

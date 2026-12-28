@@ -492,7 +492,7 @@ Close a picture-in-picture window. Without `id`, closes all windows except the c
 
 ### POST /api/toast
 
-Show a toast, or update the one with the same `id`. Fields left out of an update keep their values. Unset `corner` and `duration` use the toast defaults (`PUT /api/config/toasts`).
+Show a toast, or update the one with the same `id`. Fields left out of an update keep their values. Unset `corner` and `duration` use the toast defaults (`PUT /api/config/toasts`). Also takes an [Apprise](https://github.com/caronc/apprise/wiki/Notify_Custom_JSON) `json://` notification as is: `json://<kiosk>/api/toast?+Authorization=Bearer%20<token>`.
 
 **Request**
 
@@ -501,6 +501,7 @@ Show a toast, or update the one with the same `id`. Fields left out of an update
 | `title` | string | Toast title, up to 200 characters. |
 | `message` | string | Toast body text, up to 1000 characters. |
 | `level` | string | Toast level: `info` (default), `success`, `warning`, `error` or `critical`. |
+| `type` | string | Apprise notification type, used when `level` is not set: `info`, `success`, `warning` or `failure` (shown as `error`). |
 | `icon` | string | Toast icon: a built-in name (`info`, `success`, `check`, `warning`, `error`, `critical`, `bell`, `printer`, `camera`, `door`, `home`, `lock`, `power`, `bolt`, `thermometer`, `water`, `fire`, `download`, `clock`), an emoji, or an `http(s)` image URL. Defaults to the level's icon. |
 | `duration` | number | Seconds on screen; none uses the level's default. |
 | `sticky` | boolean | Keep the toast until it is dismissed. |
@@ -509,6 +510,8 @@ Show a toast, or update the one with the same `id`. Fields left out of an update
 | `corner` | string | `top-left`, `top-right`, `bottom-left` or `bottom-right`; none uses the configured default. |
 | `sound` | string | Sound to play with the toast. |
 | `id` | string | Toast id, 1-32 of `a-z`, `0-9`, `_` and `-`. An existing id updates that toast; none makes a new id such as `t1`. |
+| `version` | string | Sent by Apprise; ignored. |
+| `attachments` | array of any | Sent by Apprise; ignored. |
 
 ```json
 {

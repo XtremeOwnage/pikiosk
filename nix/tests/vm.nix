@@ -455,6 +455,13 @@ pkgs.testers.runNixOSTest {
         kiosk.wait_for_unit("pikiosk-dlna.service")
         kiosk.wait_until_succeeds("ss -ltn | grep -q ':49494 '", timeout=30)
 
+    with subtest("toast takes an Apprise json:// payload"):
+        r = json.loads(api("POST", "/api/toast", {"version": "1.0", "title": "Print failed", "message": "Creator 5 Pro", "attachments": [], "type": "failure", "id": "apprise"}))
+        assert r["id"] == "apprise", r
+        t = [t for t in json.loads(api("GET", "/api/state"))["state"]["toasts"] if t["id"] == "apprise"]
+        assert t and t[0]["level"] == "error", t
+        api("POST", "/api/toast/dismiss", {"id": "apprise"})
+
     with subtest("state carries device health"):
         dev = mqtt_state()["device"]
         assert "boot_time" in dev and "ip" in dev, dev
