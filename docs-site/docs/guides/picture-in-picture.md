@@ -13,6 +13,11 @@ A picture-in-picture (PiP) window shows a view in a corner of the screen, over w
 | Corner | `top-left`, `top-right`, `bottom-left` or `bottom-right` (default). Windows in the same corner stack toward the middle of the screen. |
 | Size | Width in percent of the screen, 10-60, default 25. The height is 9/16 of the width. Chromium windows are at least 500 px wide. |
 | Duration | Seconds until it closes; none keeps it open until closed. |
+| Frame | Border width in pixels, -1 for none; overrides the default frame width. |
+
+## Frame
+
+Windows have a border so they stand apart from the view behind them. `PUT /api/config/pip_frame` with `{"width": 3, "color": "#5a6472"}` sets the default width (0-20 px, 0 for none) and the color for all windows; both are the defaults shown. A window's `frame` overrides the width. Toasts have no frame.
 
 ## Opening and closing
 

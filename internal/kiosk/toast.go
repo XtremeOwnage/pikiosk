@@ -55,8 +55,10 @@ type ToastSpec struct {
 var ToastLevels = []string{"info", "success", "warning", "error", "critical"}
 
 const (
-	// toastHeight is one card in pixels; toast.css draws the same height.
-	toastHeight   = 116
+	// toastHeight is one card and its gap in pixels, toastPad the edge
+	// padding; toast.css draws the same.
+	toastHeight   = 110
+	toastPad      = 6
 	toastWidth    = 520
 	maxShownToast = 4
 	maxToasts     = 50
@@ -274,7 +276,7 @@ func (k *Kiosk) toastsChanged() {
 				continue
 			}
 			page := k.localOrigin() + "/toast.html?" + url.Values{"corner": {string(c)}}.Encode()
-			m.Set(pip.Window{ID: id, Corner: c, Width: toastWidth, Height: n * toastHeight, First: true, Content: pip.Content{Page: browser.Page{URL: page}}})
+			m.Set(pip.Window{ID: id, Corner: c, Width: toastWidth, Height: n*toastHeight + toastPad, First: true, Content: pip.Content{Page: browser.Page{URL: page}}})
 		}
 	}
 	k.publish()

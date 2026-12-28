@@ -64,7 +64,9 @@ type Window struct {
 	// Width and Height, in pixels, replace Size when both are set.
 	Width, Height int
 	// First places the window nearest its corner, before the others.
-	First   bool
+	First bool
+	// Frame is the border width in pixels.
+	Frame   int
 	Content Content
 }
 
@@ -76,14 +78,16 @@ type Status struct {
 
 type win struct {
 	Window
-	seq     int
-	web     *browser.Window
-	cmd     *exec.Cmd
-	exited  chan struct{}
-	con     int64
-	placed  rect
-	retryAt time.Time
-	err     string
+	seq    int
+	web    *browser.Window
+	cmd    *exec.Cmd
+	exited chan struct{}
+	con    int64
+	placed rect
+	// placedFrame is the border width last sent to sway.
+	placedFrame int
+	retryAt     time.Time
+	err         string
 }
 
 func (w *win) title() string { return appIDPrefix + w.ID }
@@ -107,6 +111,16 @@ type Manager struct {
 	// screen while the browser is out of full-screen mode.
 	toolbar      int
 	sizeLimitOff bool
+	frameColor   string
+	colorSet     string
+}
+
+// SetFrameColor sets the color of window frames, #rrggbb.
+func (m *Manager) SetFrameColor(c string) {
+	m.mu.Lock()
+	m.frameColor = c
+	m.mu.Unlock()
+	m.Kick()
 }
 
 // New makes a Manager. main is the kiosk's browser; windows opens the web
@@ -116,6 +130,9 @@ func New(main, windows *browser.Browser, d *display.Display, mpv, runtimeDir str
 		main: main, browser: windows, display: d, mpv: mpv, runtimeDir: runtimeDir,
 		log:  log.With("component", "pip"),
 		wins: map[string]*win{}, kick: make(chan struct{}, 1),
+		// Chromium's tab strip and toolbar at scale 1; measured once a
+		// browser window floats.
+		toolbar: 87,
 	}
 }
 
@@ -130,7 +147,7 @@ func (m *Manager) Set(w Window) {
 	nw := &win{Window: w, seq: m.seq}
 	if old != nil {
 		if old.Content.Stream == w.Content.Stream && pageSame(old.Content.Page, w.Content.Page) {
-			old.Corner, old.Size, old.Width, old.Height = w.Corner, w.Size, w.Width, w.Height
+			old.Corner, old.Size, old.Width, old.Height, old.Frame = w.Corner, w.Size, w.Width, w.Height, w.Frame
 			nw = nil
 		} else {
 			nw.seq = old.seq
@@ -358,8 +375,19 @@ func (m *Manager) reconcile(ctx context.Context) {
 	// floats with the toolbar above the screen.
 	bar := rect{X: out.Rect.X, Y: out.Rect.Y - m.toolbar, Width: out.Rect.Width, Height: out.Rect.Height + m.toolbar}
 	if !m.sizeLimitOff {
-		cmds = append(cmds, "floating_maximum_size -1 x -1")
+		// New windows map off screen until they are placed.
+		cmds = append(cmds, "floating_maximum_size -1 x -1",
+			`for_window [title="^`+appIDPrefix+`"] move absolute position -10000 -10000`,
+			`for_window [app_id="^`+appIDPrefix+`"] move absolute position -10000 -10000`)
 		m.sizeLimitOff = true
+	}
+	if m.frameColor != "" && m.frameColor != m.colorSet {
+		// Only these windows have borders, so the global colors apply to them alone.
+		c := m.frameColor
+		for _, class := range []string{"client.focused", "client.focused_inactive", "client.unfocused", "client.urgent"} {
+			cmds = append(cmds, fmt.Sprintf("%s %s %s #ffffff %s %s", class, c, c, c, c))
+		}
+		m.colorSet = c
 	}
 	for _, v := range views {
 		if pipCons[v.ID] {
@@ -393,10 +421,14 @@ func (m *Manager) reconcile(ctx context.Context) {
 		if !found {
 			continue
 		}
-		if !v.floating || p.w.placed != p.rect {
-			p.w.placed = p.rect
-			cmds = append(cmds, fmt.Sprintf("[con_id=%d] floating enable, sticky enable, border none, resize set %d %d, move absolute position %d %d",
-				p.w.con, p.rect.Width, p.rect.Height, p.rect.X, p.rect.Y))
+		if !v.floating || p.w.placed != p.rect || p.w.placedFrame != p.w.Frame {
+			p.w.placed, p.w.placedFrame = p.rect, p.w.Frame
+			border := "border none"
+			if p.w.Frame > 0 {
+				border = fmt.Sprintf("border pixel %d", p.w.Frame)
+			}
+			cmds = append(cmds, fmt.Sprintf("[con_id=%d] floating enable, sticky enable, %s, resize set %d %d, move absolute position %d %d",
+				p.w.con, border, p.rect.Width, p.rect.Height, p.rect.X, p.rect.Y))
 		}
 		if raise {
 			cmds = append(cmds, fmt.Sprintf("[con_id=%d] focus", p.w.con))

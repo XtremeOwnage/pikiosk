@@ -20,6 +20,7 @@ type PiP struct {
 	View   string    `json:"view"`
 	Corner string    `json:"corner"`
 	Size   int       `json:"size"`
+	Frame  *int      `json:"frame,omitempty"`
 	Until  time.Time `json:"until,omitzero"`
 	// Pinned windows come from the configuration and stay open.
 	Pinned bool   `json:"pinned,omitempty"`
@@ -56,7 +57,8 @@ func (k *Kiosk) pipContent(v config.View) pip.Content {
 // OpenPiP shows a view in a small window over the screen. An empty id picks
 // a new one; an existing id replaces that window. A positive duration closes
 // it afterwards.
-func (k *Kiosk) OpenPiP(id, view, corner string, size int, d time.Duration) (string, error) {
+// frame overrides the frame width; -1 means none.
+func (k *Kiosk) OpenPiP(id, view, corner string, size int, frame *int, d time.Duration) (string, error) {
 	k.mu.Lock()
 	m := k.pip
 	k.mu.Unlock()
@@ -71,6 +73,9 @@ func (k *Kiosk) OpenPiP(id, view, corner string, size int, d time.Duration) (str
 		return "", fmt.Errorf("unknown view %q", view)
 	}
 	if err := config.ValidPiP(&corner, &size); err != nil {
+		return "", err
+	}
+	if err := config.ValidFrame(frame); err != nil {
 		return "", err
 	}
 	if id != "" && (!pipIDPattern.MatchString(id) || strings.HasPrefix(id, pinnedPrefix)) {
@@ -89,7 +94,7 @@ func (k *Kiosk) OpenPiP(id, view, corner string, size int, d time.Duration) (str
 	if old := k.pips[id]; old != nil && old.timer != nil {
 		old.timer.Stop()
 	}
-	e := &pipEntry{PiP: PiP{ID: id, View: v.Name, Corner: corner, Size: size}}
+	e := &pipEntry{PiP: PiP{ID: id, View: v.Name, Corner: corner, Size: size, Frame: frame}}
 	if d > 0 {
 		e.Until = time.Now().Add(d)
 		e.timer = time.AfterFunc(d, func() {
@@ -103,7 +108,7 @@ func (k *Kiosk) OpenPiP(id, view, corner string, size int, d time.Duration) (str
 	}
 	k.pips[id] = e
 	k.mu.Unlock()
-	m.Set(pip.Window{ID: id, Corner: pip.Corner(corner), Size: size, Content: k.pipContent(v)})
+	m.Set(pip.Window{ID: id, Corner: pip.Corner(corner), Size: size, Frame: k.cfg.Get().PiPFrame.FrameWidth(frame), Content: k.pipContent(v)})
 	what := v.Name + " " + corner
 	if d > 0 {
 		what += fmt.Sprintf(" for %s", d)
@@ -205,7 +210,7 @@ func (k *Kiosk) syncPinned(cfg config.Config) {
 			delete(k.pips, id)
 			remove = append(remove, id)
 		case !e.Pinned:
-			set = append(set, pip.Window{ID: id, Corner: pip.Corner(e.Corner), Size: e.Size, Content: k.pipContent(v)})
+			set = append(set, pip.Window{ID: id, Corner: pip.Corner(e.Corner), Size: e.Size, Frame: cfg.PiPFrame.FrameWidth(e.Frame), Content: k.pipContent(v)})
 		}
 	}
 	for id, p := range want {
@@ -213,10 +218,11 @@ func (k *Kiosk) syncPinned(cfg config.Config) {
 		if !ok {
 			continue
 		}
-		k.pips[id] = &pipEntry{PiP: PiP{ID: id, View: v.Name, Corner: p.Corner, Size: p.Size, Pinned: true}}
-		set = append(set, pip.Window{ID: id, Corner: pip.Corner(p.Corner), Size: p.Size, Content: k.pipContent(v)})
+		k.pips[id] = &pipEntry{PiP: PiP{ID: id, View: v.Name, Corner: p.Corner, Size: p.Size, Frame: p.Frame, Pinned: true}}
+		set = append(set, pip.Window{ID: id, Corner: pip.Corner(p.Corner), Size: p.Size, Frame: cfg.PiPFrame.FrameWidth(p.Frame), Content: k.pipContent(v)})
 	}
 	k.mu.Unlock()
+	m.SetFrameColor(cfg.PiPFrame.FrameColor())
 	for _, id := range remove {
 		m.Remove(id)
 	}

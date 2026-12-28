@@ -123,3 +123,23 @@ func TestPiPValidation(t *testing.T) {
 		t.Error("CSS accepted on a printer view")
 	}
 }
+
+func TestPiPFrame(t *testing.T) {
+	w := func(n int) *int { return &n }
+	var f PiPFrame
+	if f.FrameWidth(nil) != 3 || f.FrameColor() != "#5a6472" {
+		t.Fatal("defaults")
+	}
+	f = PiPFrame{Width: w(0), Color: "#ff0000"}
+	if f.FrameWidth(nil) != 0 || f.FrameWidth(w(5)) != 5 || f.FrameWidth(w(-1)) != 0 {
+		t.Fatal("overrides")
+	}
+	for _, bad := range []PiPFrame{{Width: w(21)}, {Width: w(-1)}, {Color: "red"}} {
+		if bad.validate() == nil {
+			t.Errorf("accepted %+v", bad)
+		}
+	}
+	if ValidFrame(w(-2)) == nil || ValidFrame(w(-1)) != nil {
+		t.Error("ValidFrame")
+	}
+}

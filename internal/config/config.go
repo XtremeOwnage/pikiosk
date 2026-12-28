@@ -95,8 +95,62 @@ type PiP struct {
 	// Corner is top-left, top-right, bottom-left or bottom-right.
 	Corner string `json:"corner"`
 	// Size is the width in percent of the screen; 0 means 25.
-	Size     int  `json:"size,omitempty"`
+	Size int `json:"size,omitempty"`
+	// Frame overrides the frame width in pixels; -1 means none.
+	Frame    *int `json:"frame,omitempty"`
 	Disabled bool `json:"disabled,omitempty"`
+}
+
+// PiPFrame is the border drawn around picture-in-picture windows.
+type PiPFrame struct {
+	// Width in pixels, 0-20; nil means 3.
+	Width *int `json:"width,omitempty"`
+	// Color is #rrggbb; empty means #5a6472.
+	Color string `json:"color,omitempty"`
+}
+
+const (
+	defaultFrameWidth = 3
+	defaultFrameColor = "#5a6472"
+)
+
+var frameColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// FrameWidth returns the frame width for a window with the given override.
+func (f PiPFrame) FrameWidth(override *int) int {
+	w := defaultFrameWidth
+	if f.Width != nil {
+		w = *f.Width
+	}
+	if override != nil {
+		w = *override
+	}
+	return max(w, 0)
+}
+
+func (f PiPFrame) FrameColor() string {
+	if f.Color == "" {
+		return defaultFrameColor
+	}
+	return f.Color
+}
+
+// ValidFrame checks a frame width override: -1 to 20.
+func ValidFrame(w *int) error {
+	if w != nil && (*w < -1 || *w > 20) {
+		return errors.New("frame must be -1 (none) to 20 pixels")
+	}
+	return nil
+}
+
+func (f PiPFrame) validate() error {
+	if f.Width != nil && (*f.Width < 0 || *f.Width > 20) {
+		return errors.New("frame width must be 0-20 pixels")
+	}
+	if f.Color != "" && !frameColorPattern.MatchString(f.Color) {
+		return errors.New("frame color must be #rrggbb")
+	}
+	return nil
 }
 
 var PiPCorners = []string{"top-left", "top-right", "bottom-left", "bottom-right"}
@@ -281,7 +335,8 @@ type Config struct {
 	DefaultView string     `json:"default_view"`
 	Rotations   []Rotation `json:"rotations"`
 	// PiPs stay open over every view.
-	PiPs []PiP `json:"pips,omitempty"`
+	PiPs     []PiP    `json:"pips,omitempty"`
+	PiPFrame PiPFrame `json:"pip_frame,omitzero"`
 	// DefaultRotation starts at boot instead of the default view.
 	DefaultRotation string      `json:"default_rotation"`
 	Audio           Audio       `json:"audio"`
@@ -441,6 +496,12 @@ func (c *Config) Validate() error {
 		if err := ValidPiP(&p.Corner, &p.Size); err != nil {
 			return fmt.Errorf("picture-in-picture %d: %w", i+1, err)
 		}
+		if err := ValidFrame(p.Frame); err != nil {
+			return fmt.Errorf("picture-in-picture %d: %w", i+1, err)
+		}
+	}
+	if err := c.PiPFrame.validate(); err != nil {
+		return err
 	}
 	if c.DefaultRotation != "" && !rotSeen[c.DefaultRotation] {
 		return fmt.Errorf("default rotation %q does not exist", c.DefaultRotation)

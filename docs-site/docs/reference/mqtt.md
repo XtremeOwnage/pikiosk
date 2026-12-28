@@ -48,7 +48,7 @@ Simple topics take the value as the payload:
 {"action": "rotation", "name": "daytime"}
 {"action": "disable_view", "name": "weather"}
 {"action": "screen", "on": false}
-{"action": "pip", "name": "printer", "corner": "top-right", "size": 25, "duration": 600, "id": "printer"}
+{"action": "pip", "name": "printer", "corner": "top-right", "size": 25, "duration": 600, "id": "printer", "frame": 4}
 {"action": "close_pip", "id": "printer"}
 {"action": "toast", "title": "Front door", "level": "warning", "icon": "door", "duration": 20, "countdown": true}
 {"action": "toast", "id": "print", "title": "Benchy", "progress": 42, "sticky": true}

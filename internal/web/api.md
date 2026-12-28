@@ -41,7 +41,7 @@ Command endpoints return the kiosk state (see `GET /api/state`, field `state`) a
 | `POST /api/rotation/stop` | | Stay on the current view. |
 | `POST /api/rotation/next` | | Skip to the next view of the running rotation. |
 | `POST /api/cast/stop` | | End a YouTube cast and go back to what was showing. |
-| `POST /api/pip` | `{"name": "printer", "corner": "top-right", "size": 25, "duration": 600, "id": "printer"}` | Open a view as a picture-in-picture window. `corner` defaults to `bottom-right`, `size` (percent of the screen width, 10-60) to 25. `id` is optional: an existing id replaces that window. |
+| `POST /api/pip` | `{"name": "printer", "corner": "top-right", "size": 25, "duration": 600, "id": "printer", "frame": 4}` | Open a view as a picture-in-picture window. `corner` defaults to `bottom-right`, `size` (percent of the screen width, 10-60) to 25. `frame` overrides the border width in pixels, -1 for none. `id` is optional: an existing id replaces that window. |
 | `POST /api/toast` | `{"title": "Front door", "message": "…", "level": "warning", "icon": "door", "duration": 20, "countdown": true, "progress": 40, "sticky": false, "corner": "top-right", "sound": "chime", "id": "door"}` | Show a toast, or update the one with that `id`, and return `{"id": "…"}`. Fields are described in the [toasts guide](https://xtremeownage.github.io/pikiosk/guides/toasts/). |
 | `POST /api/toast/dismiss` | `{"id": "door"}` | Dismiss a toast; without `id`, all of them. |
 | `POST /api/pip/close` | `{"id": "pip1"}` | Close a picture-in-picture window; without `id`, close all except the configured ones. |
@@ -53,7 +53,7 @@ Command endpoints return the kiosk state (see `GET /api/state`, field `state`) a
 | `POST /api/volume` | `{"value": 50}` | Set the output volume 0-100. |
 | `POST /api/command` | `{"action": "view", "name": "cameras", "duration": 60}` | Run any command by action name, with the same fields as the MQTT `cmd` topic. |
 
-Actions accepted by `POST /api/command` and MQTT: `view`, `url`, `stream`, `stop_stream`, `reload`, `restart_browser`, `enable_view`, `disable_view`, `rotation`, `resume_rotation`, `stop_rotation`, `next`, `play_sound`, `stop_sound`, `volume`, `screen`, `wake`, `brightness`, `reboot`, `pip`, `close_pip`, `toast`, `dismiss_toast`. Fields: `name`, `url`, `path`, `value`, `on`, `duration`, `volume`, `id`, `corner`, `size`, `title`, `message`, `level`, `icon`, `progress`, `countdown`, `sticky`, `sound`.
+Actions accepted by `POST /api/command` and MQTT: `view`, `url`, `stream`, `stop_stream`, `reload`, `restart_browser`, `enable_view`, `disable_view`, `rotation`, `resume_rotation`, `stop_rotation`, `next`, `play_sound`, `stop_sound`, `volume`, `screen`, `wake`, `brightness`, `reboot`, `pip`, `close_pip`, `toast`, `dismiss_toast`. Fields: `name`, `url`, `path`, `value`, `on`, `duration`, `volume`, `id`, `corner`, `size`, `frame`, `title`, `message`, `level`, `icon`, `progress`, `countdown`, `sticky`, `sound`.
 
 ## State and activity
 
@@ -80,7 +80,8 @@ Actions accepted by `POST /api/command` and MQTT: `view`, `url`, `stream`, `stop
 | --- | --- |
 | `PUT /api/config/general` | `{"device_name", "device_id", "default_view"}` |
 | `PUT /api/config/views` | `{"views": [View], "default_view": "name", "renames": {"old name": "new name"}}`. `renames` is optional; rotations and the default view follow a renamed view. |
-| `PUT /api/config/pips` | `{"pips": [{"view", "corner", "size", "disabled"}]}`: picture-in-picture windows open at boot. Their ids in the state are `config-1`, `config-2`, … |
+| `PUT /api/config/pips` | `{"pips": [{"view", "corner", "size", "frame", "disabled"}]}`: picture-in-picture windows open at boot. Their ids in the state are `config-1`, `config-2`, … |
+| `PUT /api/config/pip_frame` | `{"width": 3, "color": "#5a6472"}`: border around picture-in-picture windows; width 0-20 px. |
 | `PUT /api/config/rotations` | `{"rotations": [{"name", "items": [{"view", "seconds", "disabled"}]}], "default_rotation": "name"}`. A `disabled` step is skipped without being removed. |
 | `PUT /api/config/audio` | `{"volume": -1}` (-1 leaves the system volume alone at boot) |
 | `PUT /api/config/cast` | `{"airplay": true, "name": "", "pin": false, "youtube": true, "youtube_user_agent": ""}`. `youtube` is the YouTube cast button; `youtube_keep_ready` keeps YouTube's TV app running in a hidden tab for linked phones; `youtube_user_agent` overrides the TV user agent YouTube's TV app needs. |
