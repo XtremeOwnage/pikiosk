@@ -500,7 +500,11 @@ func (m *Manager) check(ctx context.Context, w *win, views []view, now time.Time
 	}
 	w.retryAt = now.Add(10 * time.Second)
 	if w.Content.Stream != "" {
-		cmd, err := player.StartWindow(m.mpv, m.runtimeDir, w.Content.Stream, w.title())
+		lowres := 2
+		if w.Size > 30 {
+			lowres = 1
+		}
+		cmd, err := player.StartWindow(m.mpv, m.runtimeDir, w.Content.Stream, w.title(), lowres)
 		if err != nil {
 			m.setErr(w, err.Error())
 			return

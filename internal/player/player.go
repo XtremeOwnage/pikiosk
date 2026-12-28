@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -198,8 +199,10 @@ func mpvArgs(url, appID string, fullscreen bool) []string {
 }
 
 // StartWindow plays url in its own mpv window with the given Wayland app id,
-// apart from the full-screen stream. Stop it by killing its process group.
-func StartWindow(binary, runtimeDir, url, appID string) (*exec.Cmd, error) {
+// apart from the full-screen stream. lowres 1-3 decodes MJPEG at 1/2, 1/4 or
+// 1/8 size, which cuts drawing the frames to a fraction of the CPU. Stop it
+// by killing its process group.
+func StartWindow(binary, runtimeDir, url, appID string, lowres int) (*exec.Cmd, error) {
 	if binary == "" {
 		binary = "mpv"
 	}
@@ -208,7 +211,11 @@ func StartWindow(binary, runtimeDir, url, appID string) (*exec.Cmd, error) {
 		return nil, errors.New("display is not running")
 	}
 	args := mpvArgs(url, appID, false)
-	cmd := exec.Command(binary, append([]string{"--border=no", "--keepaspect-window=no"}, args...)...)
+	pre := []string{"--border=no", "--keepaspect-window=no"}
+	if lowres > 0 {
+		pre = append(pre, "--vd-lavc-o=lowres="+strconv.Itoa(lowres))
+	}
+	cmd := exec.Command(binary, append(pre, args...)...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGTERM}
 	cmd.Env = append(os.Environ(), "WAYLAND_DISPLAY="+wayland, "XDG_RUNTIME_DIR="+runtimeDir)
 	return cmd, cmd.Start()
