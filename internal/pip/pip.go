@@ -111,8 +111,11 @@ type Manager struct {
 	// screen while the browser is out of full-screen mode.
 	toolbar      int
 	sizeLimitOff bool
-	frameColor   string
-	colorSet     string
+	// raiseUntil keeps the windows raised for a while after a main window
+	// changes, since it can come back on top as it settles.
+	raiseUntil time.Time
+	frameColor string
+	colorSet   string
 }
 
 // SetFrameColor sets the color of window frames, #rrggbb.
@@ -405,8 +408,11 @@ func (m *Manager) reconcile(ctx context.Context) {
 			m.addRestoreLocked(v.ID)
 		}
 	}
+	if len(cmds) > 0 {
+		m.raiseUntil = time.Now().Add(5 * time.Second)
+	}
+	raise := time.Now().Before(m.raiseUntil)
 	m.mu.Unlock()
-	raise := len(cmds) > 0
 
 	m.mu.Lock()
 	slots := make([]slot, 0, len(wins))
