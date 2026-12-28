@@ -378,6 +378,29 @@
           
           <div class="card-foot"><button class="btn primary">Save</button></div>
         </form>
+        <form class="card" id="overlay-form">
+          <div class="card-head"><h2>Picture-in-picture and toasts</h2></div>
+          <div class="grid-fields">
+            <label class="field"><span>PiP frame width (px)</span><input name="frame_width" type="number" min="0" max="20" placeholder="3"><small>0 for none</small></label>
+            <label class="field"><span>PiP frame color</span><input name="frame_color" type="color"></label>
+            <label class="field"><span>Toast corner</span><select name="toast_corner">
+              <option value="top-right">Top right</option>
+              <option value="top-left">Top left</option>
+              <option value="bottom-right">Bottom right</option>
+              <option value="bottom-left">Bottom left</option>
+            </select></label>
+          </div>
+          <h3>Toast seconds by level</h3>
+          <div class="grid-fields">
+            <label class="field"><span>Info</span><input name="sec_info" type="number" min="0" max="3600" placeholder="8"></label>
+            <label class="field"><span>Success</span><input name="sec_success" type="number" min="0" max="3600" placeholder="8"></label>
+            <label class="field"><span>Warning</span><input name="sec_warning" type="number" min="0" max="3600" placeholder="15"></label>
+            <label class="field"><span>Error</span><input name="sec_error" type="number" min="0" max="3600" placeholder="0"></label>
+            <label class="field"><span>Critical</span><input name="sec_critical" type="number" min="0" max="3600" placeholder="0"></label>
+          </div>
+          <small class="muted">0 stays until dismissed; empty uses the default.</small>
+          <div class="card-foot"><button class="btn primary">Save</button></div>
+        </form>
       </div>
     </section>
 

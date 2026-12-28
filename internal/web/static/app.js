@@ -174,6 +174,7 @@ async function loadConfig() {
   fillForm($("#mqtt-form"), config.mqtt);
   fillForm($("#display-form"), config.display);
   fillForm($("#sleep-form"), config.sleep);
+  fillOverlays();
   fillWeekdays(config.sleep.schedule_weekdays || []);
   fillForm($("#general-form"), config);
   fillForm($("#cast-form"), config.cast || {});
@@ -1033,6 +1034,36 @@ $("#display-form").addEventListener("submit", async (e) => {
   const d = readForm(e.target, config.display);
   d.rotation = Number(d.rotation);
   await act(() => api("PUT", "/api/config/display", d), "Display saved");
+  await loadConfig();
+});
+
+const TOAST_LEVELS = ["info", "success", "warning", "error", "critical"];
+
+function fillOverlays() {
+  const f = $("#overlay-form");
+  const frame = config.pip_frame || {};
+  const toasts = config.toasts || {};
+  f.frame_width.value = frame.width ?? "";
+  f.frame_color.value = frame.color || "#5a6472";
+  f.toast_corner.value = toasts.corner || "top-right";
+  for (const l of TOAST_LEVELS) f["sec_" + l].value = toasts.seconds?.[l] ?? "";
+}
+
+$("#overlay-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const frame = { color: f.frame_color.value };
+  if (f.frame_width.value !== "") frame.width = Number(f.frame_width.value);
+  const seconds = {};
+  for (const l of TOAST_LEVELS) {
+    const v = f["sec_" + l].value;
+    if (v !== "") seconds[l] = Number(v);
+  }
+  const toasts = { corner: f.toast_corner.value, seconds };
+  await act(async () => {
+    await api("PUT", "/api/config/pip_frame", frame);
+    await api("PUT", "/api/config/toasts", toasts);
+  }, "Saved");
   await loadConfig();
 });
 

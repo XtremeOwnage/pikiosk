@@ -143,6 +143,56 @@ func ValidFrame(w *int) error {
 	return nil
 }
 
+// ToastLevels are the toast severities, mildest first.
+var ToastLevels = []string{"info", "success", "warning", "error", "critical"}
+
+// Toasts holds toast defaults.
+type Toasts struct {
+	// Corner is where toasts without one go; empty means top-right.
+	Corner string `json:"corner,omitempty"`
+	// Seconds is how long each level stays; 0 stays until dismissed. A
+	// missing level uses the built-in default.
+	Seconds map[string]int `json:"seconds,omitempty"`
+}
+
+// ToastSeconds returns how long a level stays on screen; 0 stays until
+// dismissed.
+func (t Toasts) ToastSeconds(level string) int {
+	if s, ok := t.Seconds[level]; ok {
+		return s
+	}
+	switch level {
+	case "warning":
+		return 15
+	case "error", "critical":
+		return 0
+	default:
+		return 8
+	}
+}
+
+func (t Toasts) ToastCorner() string {
+	if t.Corner == "" {
+		return "top-right"
+	}
+	return t.Corner
+}
+
+func (t Toasts) validate() error {
+	if t.Corner != "" && !slices.Contains(PiPCorners, t.Corner) {
+		return fmt.Errorf("toast corner must be one of %s", strings.Join(PiPCorners, ", "))
+	}
+	for l, s := range t.Seconds {
+		if !slices.Contains(ToastLevels, l) {
+			return fmt.Errorf("unknown toast level %q", l)
+		}
+		if s < 0 || s > 3600 {
+			return errors.New("toast seconds must be 0-3600")
+		}
+	}
+	return nil
+}
+
 func (f PiPFrame) validate() error {
 	if f.Width != nil && (*f.Width < 0 || *f.Width > 20) {
 		return errors.New("frame width must be 0-20 pixels")
@@ -337,6 +387,7 @@ type Config struct {
 	// PiPs stay open over every view.
 	PiPs     []PiP    `json:"pips,omitempty"`
 	PiPFrame PiPFrame `json:"pip_frame,omitzero"`
+	Toasts   Toasts   `json:"toasts,omitzero"`
 	// DefaultRotation starts at boot instead of the default view.
 	DefaultRotation string      `json:"default_rotation"`
 	Audio           Audio       `json:"audio"`
@@ -501,6 +552,9 @@ func (c *Config) Validate() error {
 		}
 	}
 	if err := c.PiPFrame.validate(); err != nil {
+		return err
+	}
+	if err := c.Toasts.validate(); err != nil {
 		return err
 	}
 	if c.DefaultRotation != "" && !rotSeen[c.DefaultRotation] {

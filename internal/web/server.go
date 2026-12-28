@@ -130,6 +130,7 @@ func (s *Server) Handler() http.Handler {
 	api("PUT /api/config/rotations", s.putRotations)
 	api("PUT /api/config/pips", s.putPiPs)
 	api("PUT /api/config/pip_frame", s.putPiPFrame)
+	api("PUT /api/config/toasts", s.putToasts)
 	api("PUT /api/config/audio", s.putAudio)
 	api("PUT /api/config/cast", s.putCast)
 	api("PUT /api/config/mqtt", s.putMQTT)
@@ -743,6 +744,14 @@ func (s *Server) putPiPFrame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.update(w, func(c *config.Config) error { c.PiPFrame = f; return nil })
+}
+
+func (s *Server) putToasts(w http.ResponseWriter, r *http.Request) {
+	var t config.Toasts
+	if !decode(w, r, &t) {
+		return
+	}
+	s.update(w, func(c *config.Config) error { c.Toasts = t; return nil })
 }
 
 func (s *Server) putAudio(w http.ResponseWriter, r *http.Request) {

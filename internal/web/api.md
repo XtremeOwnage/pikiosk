@@ -82,6 +82,7 @@ Actions accepted by `POST /api/command` and MQTT: `view`, `url`, `stream`, `stop
 | `PUT /api/config/views` | `{"views": [View], "default_view": "name", "renames": {"old name": "new name"}}`. `renames` is optional; rotations and the default view follow a renamed view. |
 | `PUT /api/config/pips` | `{"pips": [{"view", "corner", "size", "frame", "disabled"}]}`: picture-in-picture windows open at boot. Their ids in the state are `config-1`, `config-2`, … |
 | `PUT /api/config/pip_frame` | `{"width": 3, "color": "#5a6472"}`: border around picture-in-picture windows; width 0-20 px. |
+| `PUT /api/config/toasts` | `{"corner": "top-right", "seconds": {"info": 8, "success": 8, "warning": 15, "error": 0, "critical": 0}}`: toast defaults; 0 seconds stays until dismissed, a missing level uses the default shown. |
 | `PUT /api/config/rotations` | `{"rotations": [{"name", "items": [{"view", "seconds", "disabled"}]}], "default_rotation": "name"}`. A `disabled` step is skipped without being removed. |
 | `PUT /api/config/audio` | `{"volume": -1}` (-1 leaves the system volume alone at boot) |
 | `PUT /api/config/cast` | `{"airplay": true, "name": "", "pin": false, "youtube": true, "youtube_user_agent": ""}`. `youtube` is the YouTube cast button; `youtube_keep_ready` keeps YouTube's TV app running in a hidden tab for linked phones; `youtube_user_agent` overrides the TV user agent YouTube's TV app needs. |

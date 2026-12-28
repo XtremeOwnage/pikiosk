@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/XtremeOwnage/pikiosk/internal/browser"
+	"github.com/XtremeOwnage/pikiosk/internal/config"
 	"github.com/XtremeOwnage/pikiosk/internal/pip"
 )
 
@@ -52,7 +53,7 @@ type ToastSpec struct {
 	Sound  string
 }
 
-var ToastLevels = []string{"info", "success", "warning", "error", "critical"}
+var ToastLevels = config.ToastLevels
 
 const (
 	// toastHeight is one card and its gap in pixels, toastPad the edge
@@ -64,17 +65,6 @@ const (
 	maxToasts     = 50
 	toastWindow   = "toasts-"
 )
-
-func defaultToastDuration(level string) time.Duration {
-	switch level {
-	case "warning":
-		return 15 * time.Second
-	case "error", "critical":
-		return 0
-	default:
-		return 8 * time.Second
-	}
-}
 
 type toastEntry struct {
 	Toast
@@ -106,6 +96,7 @@ func (k *Kiosk) ShowToast(ctx context.Context, s ToastSpec) (string, error) {
 		return "", errors.New("title or message is too long")
 	}
 
+	cfg := k.cfg.Get()
 	k.mu.Lock()
 	e := k.toasts[s.ID]
 	if e == nil {
@@ -117,7 +108,7 @@ func (k *Kiosk) ShowToast(ctx context.Context, s ToastSpec) (string, error) {
 			k.toastSeq++
 			s.ID = "t" + strconv.Itoa(k.toastSeq)
 		}
-		e = &toastEntry{Toast: Toast{ID: s.ID, Level: "info", Corner: string(pip.TopRight), Created: time.Now()}}
+		e = &toastEntry{Toast: Toast{ID: s.ID, Level: "info", Corner: cfg.Toasts.ToastCorner(), Created: time.Now()}}
 		k.toasts[s.ID] = e
 	} else if e.timer != nil {
 		e.timer.Stop()
@@ -136,7 +127,7 @@ func (k *Kiosk) ShowToast(ctx context.Context, s ToastSpec) (string, error) {
 	t.Countdown = t.Countdown || s.Countdown
 	d := time.Duration(s.Duration * float64(time.Second))
 	if d == 0 {
-		d = defaultToastDuration(t.Level)
+		d = time.Duration(cfg.Toasts.ToastSeconds(t.Level)) * time.Second
 	}
 	if s.Sticky {
 		d = 0
@@ -163,7 +154,7 @@ func (k *Kiosk) ShowToast(ctx context.Context, s ToastSpec) (string, error) {
 			k.log.Warn("toast sound", "err", err)
 		}
 	}
-	if k.cfg.Get().Sleep.WakeOnCommand {
+	if cfg.Sleep.WakeOnCommand {
 		k.wake(ctx, "toast")
 	}
 	k.toastsChanged()

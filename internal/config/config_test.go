@@ -143,3 +143,19 @@ func TestPiPFrame(t *testing.T) {
 		t.Error("ValidFrame")
 	}
 }
+
+func TestToastDefaults(t *testing.T) {
+	var d Toasts
+	if d.ToastSeconds("info") != 8 || d.ToastSeconds("error") != 0 || d.ToastCorner() != "top-right" {
+		t.Fatal("defaults")
+	}
+	d = Toasts{Corner: "bottom-left", Seconds: map[string]int{"error": 30}}
+	if d.validate() != nil || d.ToastSeconds("error") != 30 || d.ToastSeconds("warning") != 15 {
+		t.Fatal("overrides")
+	}
+	for _, bad := range []Toasts{{Corner: "middle"}, {Seconds: map[string]int{"loud": 5}}, {Seconds: map[string]int{"info": -1}}} {
+		if bad.validate() == nil {
+			t.Errorf("accepted %+v", bad)
+		}
+	}
+}
