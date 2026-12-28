@@ -101,6 +101,9 @@ details.card[open] > summary { margin-bottom: 12px; }
 input, select, textarea { font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 10px; min-width: 0; transition: border-color .12s, box-shadow .12s; }
 input::placeholder, textarea::placeholder { color: var(--text-3); }
 input:hover, select:hover, textarea:hover { border-color: var(--border-strong); }
+input[type=color] { height: 35px; padding: 3px; cursor: pointer; }
+input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type=color]::-webkit-color-swatch { border: none; border-radius: 4px; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 input[readonly] { background: var(--sunken); }
 textarea { font: 12.5px/1.5 var(--mono); width: 100%; resize: vertical; }
@@ -114,6 +117,7 @@ select { cursor: pointer; }
 .field-row > .field { margin: 0; }
 .grow { flex: 1; }
 .w-sm { width: 120px; flex: none; }
+.w-md { width: 150px; flex: none; }
 .grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 14px; }
 .switches { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 4px; }
 .copy { display: flex; gap: 6px; }

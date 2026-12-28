@@ -18,6 +18,7 @@ import (
 	"github.com/XtremeOwnage/pikiosk/internal/browser"
 	"github.com/XtremeOwnage/pikiosk/internal/config"
 	"github.com/XtremeOwnage/pikiosk/internal/display"
+	"github.com/XtremeOwnage/pikiosk/internal/pip"
 	"github.com/XtremeOwnage/pikiosk/internal/player"
 	"github.com/XtremeOwnage/pikiosk/internal/system"
 )
@@ -52,6 +53,9 @@ type State struct {
 	Casting bool `json:"casting"`
 	// CastSource is "airplay" or "youtube" while casting.
 	CastSource string `json:"cast_source,omitempty"`
+
+	PiPs   []PiP   `json:"pips"`
+	Toasts []Toast `json:"toasts"`
 }
 
 // Event is one entry in the activity feed.
@@ -106,6 +110,12 @@ type Kiosk struct {
 	airplay   bool
 	webCast   string             // source of the running web cast
 	castIdle  context.CancelFunc // stops the web cast idle watcher
+	pip       *pip.Manager
+	pips      map[string]*pipEntry
+	pipSeq    int
+	toasts    map[string]*toastEntry
+	toastSeq  int
+	toastSubs []chan struct{}
 }
 
 // New creates the kiosk. welcomeURL is shown while no default view is set.
@@ -113,7 +123,9 @@ func New(cfg *config.Store, b *browser.Browser, p *player.Player, a *audio.Playe
 	c := cfg.Get()
 	k := &Kiosk{
 		cfg: cfg, browser: b, player: p, audio: a, display: d, welcome: welcomeURL,
-		log: log.With("component", "kiosk"),
+		log:    log.With("component", "kiosk"),
+		pips:   map[string]*pipEntry{},
+		toasts: map[string]*toastEntry{},
 		state: State{
 			Mode: ModeIdle, Screen: true, Brightness: c.Display.Brightness,
 			Volume: c.Audio.Volume, LastActivity: time.Now(),
@@ -144,10 +156,10 @@ func (k *Kiosk) Subscribe(fn func(State)) {
 
 func (k *Kiosk) State() State {
 	k.mu.Lock()
-	defer k.mu.Unlock()
 	st := k.state
 	st.Rotation, st.RotationActive, st.RotationIndex = k.rot.name, k.rot.active, k.rot.idx
-	return st
+	k.mu.Unlock()
+	return k.withPiPs(st)
 }
 
 // SubscribeEvents registers fn to receive activity events.
@@ -255,12 +267,15 @@ func (k *Kiosk) viewTarget(name string) (target, int, error) {
 		t.mode = ModeStream
 	} else {
 		t.mode = ModeWeb
-		t.page = pageFor(v)
+		t.page = k.pageFor(v)
 	}
 	return t, v.RefreshSeconds, nil
 }
 
-func pageFor(v config.View) browser.Page {
+func (k *Kiosk) pageFor(v config.View) browser.Page {
+	if v.Type == config.ViewPrinter {
+		return browser.Page{URL: k.printerPage(v), Zoom: v.Zoom}
+	}
 	p := browser.Page{URL: v.URL, CSS: v.CSS, Zoom: v.Zoom, Keep: v.KeepLoaded}
 	if len(v.Headers) > 0 {
 		p.Headers = map[string]string{}
@@ -465,10 +480,10 @@ func (k *Kiosk) nextStepLocked(cfg config.Config) (browser.Page, bool) {
 			return browser.Page{}, false
 		}
 		v, _ := cfg.View(it.View)
-		if v.Type != config.ViewWeb {
+		if !v.InBrowser() {
 			return browser.Page{}, false
 		}
-		return pageFor(v), true
+		return k.pageFor(v), true
 	}
 	return browser.Page{}, false
 }
@@ -566,7 +581,7 @@ func (k *Kiosk) StopStream(ctx context.Context) error {
 		return k.returnToBase(ctx)
 	}
 	if def := k.cfg.Get().DefaultView; def != "" {
-		if v, ok := k.cfg.Get().View(def); ok && v.Type == config.ViewWeb {
+		if v, ok := k.cfg.Get().View(def); ok && v.InBrowser() {
 			return k.ShowView(ctx, def, 0)
 		}
 	}
@@ -656,6 +671,7 @@ func (k *Kiosk) present(ctx context.Context, t target, refreshSeconds int) error
 	default:
 		k.player.Stop()
 	}
+	k.kickPiP()
 	k.mu.Lock()
 	k.state.Mode = t.mode
 	k.state.View = t.view
@@ -1032,6 +1048,7 @@ func InOffWindow(s config.Sleep, now time.Time) bool {
 
 func (k *Kiosk) configChanged(old, cfg config.Config) {
 	ctx := context.Background()
+	k.syncPinned(cfg)
 	if old.Display != cfg.Display {
 		_ = k.applyDisplay(ctx, cfg)
 	}
@@ -1129,6 +1146,7 @@ func (k *Kiosk) publish() {
 	st := k.state
 	ls := append([]func(State){}, k.listeners...)
 	k.mu.Unlock()
+	st = k.withPiPs(st)
 	for _, fn := range ls {
 		fn(st)
 	}

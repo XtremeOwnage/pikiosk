@@ -4,6 +4,7 @@ package display
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -141,4 +142,24 @@ func (d *Display) swayQuery(ctx context.Context, typ string) error {
 // RestartCompositor kills sway; greetd starts a fresh session.
 func (d *Display) RestartCompositor() error {
 	return exec.Command("pkill", "-KILL", "-u", strconv.Itoa(os.Getuid()), "-x", "sway").Run()
+}
+
+// Command runs a sway command, such as "[con_id=4] focus".
+func (d *Display) Command(ctx context.Context, cmd string) error {
+	return d.sway(ctx, cmd)
+}
+
+// Query runs a sway query such as "get_tree" and decodes its JSON reply.
+func (d *Display) Query(ctx context.Context, typ string, out any) error {
+	sock, err := d.socket()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	data, err := exec.CommandContext(ctx, d.swaymsg, "-s", sock, "-r", "-t", typ).Output()
+	if err != nil {
+		return fmt.Errorf("swaymsg -t %s: %v", typ, err)
+	}
+	return json.Unmarshal(data, out)
 }

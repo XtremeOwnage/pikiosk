@@ -39,7 +39,7 @@ flowchart LR
 | Field | |
 | --- | --- |
 | **Name** | Unique name used by commands and rotations. Renaming a view updates the rotations and the default view that use it. |
-| **Type** | *Web page*, or *Camera stream* for video (RTSP, HTTP, SRT, …). |
+| **Type** | *Web page*, *Camera stream* for video (RTSP, HTTP, SRT, …), or *3D printer* for a Moonraker printer's progress ([details](picture-in-picture.md#printer-view)). |
 | **URL** | The address. For streams, put credentials in the URL: `rtsp://user:pass@camera/stream1`. |
 | **Include in rotations** | Same as the switch in the list. |
 | **Default view** | Make this the default view. |

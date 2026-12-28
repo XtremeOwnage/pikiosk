@@ -92,13 +92,13 @@ func pageIDs(ctx context.Context, port int) ([]string, error) {
 	return ids, err
 }
 
-func findPage(ctx context.Context, port int) (id, wsURL string, err error) {
+func findPage(ctx context.Context, port int, skip func(id string) bool) (id, wsURL string, err error) {
 	targets, err := listTargets(ctx, port)
 	if err != nil {
 		return "", "", err
 	}
 	for _, t := range targets {
-		if t.Type == "page" && t.WebSocketDebuggerURL != "" {
+		if t.Type == "page" && t.WebSocketDebuggerURL != "" && !skip(t.ID) {
 			return t.ID, t.WebSocketDebuggerURL, nil
 		}
 	}

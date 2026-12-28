@@ -39,6 +39,20 @@ type Command struct {
 	On       *bool   `json:"on,omitempty"`
 	Duration float64 `json:"duration,omitempty"` // seconds
 	Volume   *int    `json:"volume,omitempty"`   // per-sound volume 0-100
+	// ID, Corner and Size are for picture-in-picture.
+	ID     string `json:"id,omitempty"`
+	Corner string `json:"corner,omitempty"`
+	Size   int    `json:"size,omitempty"`  // percent of the screen width
+	Frame  *int   `json:"frame,omitempty"` // PiP frame width in pixels, -1 for none
+	// Toast fields; ID and Corner are shared.
+	Title     string   `json:"title,omitempty"`
+	Message   string   `json:"message,omitempty"`
+	Level     string   `json:"level,omitempty"`
+	Icon      string   `json:"icon,omitempty"`
+	Progress  *float64 `json:"progress,omitempty"`
+	Countdown bool     `json:"countdown,omitempty"`
+	Sticky    bool     `json:"sticky,omitempty"`
+	Sound     string   `json:"sound,omitempty"`
 }
 
 // Actions lists every command action, for documentation and the UI.
@@ -46,7 +60,7 @@ var Actions = []string{
 	"view", "url", "stream", "stop_stream", "reload", "restart_browser",
 	"rotation", "resume_rotation", "stop_rotation", "next", "install_update", "stop_cast",
 	"play_sound", "stop_sound", "volume", "list_sounds",
-	"screen", "wake", "brightness", "reboot",
+	"screen", "wake", "brightness", "reboot", "pip", "close_pip", "toast", "dismiss_toast",
 }
 
 type Bridge struct {
@@ -289,8 +303,12 @@ func (b *Bridge) publishEvent(ev kiosk.Event) {
 func simpleCommand(sub, payload string) Command {
 	cmd := Command{Action: sub}
 	switch sub {
-	case "view", "rotation", "enable_view", "disable_view":
+	case "view", "rotation", "enable_view", "disable_view", "pip":
 		cmd.Name = payload
+	case "close_pip", "dismiss_toast":
+		cmd.ID = payload
+	case "toast":
+		cmd.Message = payload
 	case "url", "stream":
 		cmd.URL = payload
 	case "play_sound":
@@ -381,6 +399,20 @@ func Execute(ctx context.Context, k *kiosk.Kiosk, cmd Command) error {
 		return system.Reboot(ctx)
 	case "stop_cast":
 		return k.StopWebCast(ctx)
+	case "pip":
+		_, err := k.OpenPiP(cmd.ID, cmd.Name, cmd.Corner, cmd.Size, cmd.Frame, d)
+		return err
+	case "close_pip":
+		return k.ClosePiP(cmd.ID)
+	case "toast":
+		_, err := k.ShowToast(ctx, kiosk.ToastSpec{
+			ID: cmd.ID, Level: cmd.Level, Title: cmd.Title, Message: cmd.Message, Icon: cmd.Icon,
+			Corner: cmd.Corner, Progress: cmd.Progress, Countdown: cmd.Countdown,
+			Duration: cmd.Duration, Sticky: cmd.Sticky, Sound: cmd.Sound,
+		})
+		return err
+	case "dismiss_toast":
+		return k.DismissToast(cmd.ID)
 	case "install_update":
 		k.Emit("update", "install requested")
 		return system.StartUnit(ctx, system.UpgradeUnit)

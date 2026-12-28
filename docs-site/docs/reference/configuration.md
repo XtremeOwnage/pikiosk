@@ -9,7 +9,7 @@ description: The settings file and the daemon's environment.
 
 The web UI and `PUT /api/config/*` edit `/var/lib/pikiosk/config.json`. It holds:
 
-- views and rotations
+- views, rotations and picture-in-picture windows
 - MQTT, display, sleep, audio and cast settings
 - the password hash and the API token
 

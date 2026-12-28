@@ -174,6 +174,7 @@ async function loadConfig() {
   fillForm($("#mqtt-form"), config.mqtt);
   fillForm($("#display-form"), config.display);
   fillForm($("#sleep-form"), config.sleep);
+  fillOverlays();
   fillWeekdays(config.sleep.schedule_weekdays || []);
   fillForm($("#general-form"), config);
   fillForm($("#cast-form"), config.cast || {});
@@ -278,6 +279,7 @@ async function refreshState() {
   }
   $("#yt-discovery").textContent = ytText;
   cs.title = c.last_error || "";
+  renderPiPs(st.pips || []);
   renderUpdate(s.update || {});
   const ms = $("#mqtt-status");
   ms.textContent = s.mqtt;
@@ -301,6 +303,58 @@ $("#ctl-open").addEventListener("click", () => {
   const stream = /^(rtsps?|rtmp|srt|udp|rtp):/i.test(url);
   act(() => api("POST", stream ? "/api/stream" : "/api/url", { url, duration: duration() }), "Opened").then(refreshState);
 });
+const CORNERS = { "top-left": "top left", "top-right": "top right", "bottom-left": "bottom left", "bottom-right": "bottom right" };
+
+function renderPiPs(pips) {
+  $("#pip-list").replaceChildren(...pips.map((p) => {
+    const li = el("li", "", "pip-row");
+    const text = el("span", `${p.view} · ${CORNERS[p.corner] || p.corner} · ${p.size}%`, "name");
+    li.append(text);
+    if (p.pinned) li.append(chip("Kept open", "accent"));
+    if (p.until) li.append(chip("until " + new Date(p.until).toLocaleTimeString()));
+    if (p.error) li.append(chip(p.error, "warn"));
+    else if (!p.shown) li.append(chip("opening"));
+    const b = el("button", "", "btn sm icon ghost");
+    b.type = "button";
+    b.title = p.pinned ? "Stop keeping it open" : "Close";
+    b.setAttribute("aria-label", b.title);
+    b.append(icon("x"));
+    b.addEventListener("click", () => {
+      if (!p.pinned) return act(() => api("POST", "/api/pip/close", { id: p.id }), "Closed").then(refreshState);
+      const i = Number(p.id.replace("config-", "")) - 1;
+      const pips = (config.pips || []).filter((_, j) => j !== i);
+      return act(() => api("PUT", "/api/config/pips", { pips }), "Closed").then(loadConfig).then(refreshState);
+    });
+    li.append(b);
+    return li;
+  }));
+}
+
+$("#pip-open").addEventListener("click", () => {
+  const view = $("#pip-view").value;
+  const corner = $("#pip-corner").value;
+  const size = Number($("#pip-size").value) || 0;
+  if ($("#pip-pin").checked) {
+    const pips = [...(config.pips || []), { view, corner, size }];
+    return act(() => api("PUT", "/api/config/pips", { pips }), "Opened").then(loadConfig).then(refreshState);
+  }
+  const duration = Number($("#pip-duration").value) || 0;
+  act(() => api("POST", "/api/pip", { name: view, corner, size, duration }), "Opened").then(refreshState);
+});
+
+$("#toast-send").addEventListener("click", () => {
+  const body = {
+    title: $("#toast-title").value.trim(),
+    message: $("#toast-message").value.trim(),
+    level: $("#toast-level").value,
+    duration: Number($("#toast-duration").value) || 0,
+    countdown: $("#toast-countdown").checked,
+  };
+  if (!body.title && !body.message) return toast("Enter a title or a message", true);
+  act(() => api("POST", "/api/toast", body), "Sent").then(refreshState);
+});
+$("#toast-dismiss").addEventListener("click", () => act(() => api("POST", "/api/toast/dismiss"), "Dismissed").then(refreshState));
+
 $("#ctl-reload").addEventListener("click", () => act(() => api("POST", "/api/reload"), "Reloaded"));
 $("#ctl-stop").addEventListener("click", () => act(() => api("POST", "/api/stream/stop"), "Stopped").then(refreshState));
 $("#ctl-screen-on").addEventListener("click", () => act(() => api("POST", "/api/screen", { on: true })).then(refreshState));
@@ -372,9 +426,11 @@ $("#clear-browser").addEventListener("click", () => {
 
 const AUTH_LABELS = { basic: "Basic auth", bearer: "Bearer token", home_assistant: "HA token" };
 
+const VIEW_TYPES = { web: "Web", stream: "Stream", printer: "Printer" };
+
 function viewChips(v) {
   const out = [];
-  out.push(chip(v.type === "stream" ? "Stream" : "Web"));
+  out.push(chip(VIEW_TYPES[v.type] || "Web"));
   if (v.name === config.default_view) out.push(chip("Default", "accent", "star"));
   if (v.disabled) out.push(chip("Skipped in rotations", "warn"));
   if (v.auth && v.auth.type) out.push(chip(AUTH_LABELS[v.auth.type] || v.auth.type, "", "lock"));
@@ -425,6 +481,8 @@ function renderViews() {
   $("#views-default").value = config.default_view || "";
   fillSelect($("#ctl-view"), names, "(no views yet)");
   $("#ctl-show").disabled = !names.length;
+  fillSelect($("#pip-view"), names, "(no views yet)");
+  $("#pip-open").disabled = !names.length;
 }
 
 async function saveViews(views, defaultView = config.default_view, renames) {
@@ -460,9 +518,10 @@ function syncEditor() {
   const type = ve.type.value || "web";
   const web = type === "web";
   $("#ve-web").hidden = !web;
-  $("#ve-stream").hidden = web;
-  $("#ve-url-hint").textContent = web ? "http:// or https:// page." : "rtsp://, rtmp://, srt:// or an HLS/HTTP video URL.";
-  ve.url.placeholder = web ? "https://dashboard.lan/" : "rtsp://camera.lan/stream";
+  $("#ve-stream").hidden = type !== "stream";
+  $("#ve-printer").hidden = type !== "printer";
+  $("#ve-url-hint").textContent = { web: "http:// or https:// page.", stream: "rtsp://, rtmp://, srt:// or an HLS/HTTP video URL.", printer: "http:// or https:// Moonraker URL." }[type];
+  ve.url.placeholder = { web: "https://dashboard.lan/", stream: "rtsp://camera.lan/stream", printer: "http://printer.lan:7125" }[type];
   const t = ve.auth_type.value;
   $$("[data-auth]", ve).forEach((e) => {
     const k = e.dataset.auth;
@@ -552,6 +611,7 @@ ve.addEventListener("submit", async (e) => {
 $("[data-act=delete]", ve).addEventListener("click", async () => {
   const v = config.views[editIndex];
   const used = (config.rotations || []).filter((r) => r.items.some((it) => it.view === v.name)).map((r) => r.name);
+  if ((config.pips || []).some((p) => p.view === v.name)) used.push("picture-in-picture");
   if (used.length) {
     $("#ve-error").textContent = `${v.name} is used by ${used.join(", ")}. Remove it there first, or switch it off instead.`;
     return;
@@ -974,6 +1034,36 @@ $("#display-form").addEventListener("submit", async (e) => {
   const d = readForm(e.target, config.display);
   d.rotation = Number(d.rotation);
   await act(() => api("PUT", "/api/config/display", d), "Display saved");
+  await loadConfig();
+});
+
+const TOAST_LEVELS = ["info", "success", "warning", "error", "critical"];
+
+function fillOverlays() {
+  const f = $("#overlay-form");
+  const frame = config.pip_frame || {};
+  const toasts = config.toasts || {};
+  f.frame_width.value = frame.width ?? "";
+  f.frame_color.value = frame.color || "#5a6472";
+  f.toast_corner.value = toasts.corner || "top-right";
+  for (const l of TOAST_LEVELS) f["sec_" + l].value = toasts.seconds?.[l] ?? "";
+}
+
+$("#overlay-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const frame = { color: f.frame_color.value };
+  if (f.frame_width.value !== "") frame.width = Number(f.frame_width.value);
+  const seconds = {};
+  for (const l of TOAST_LEVELS) {
+    const v = f["sec_" + l].value;
+    if (v !== "") seconds[l] = Number(v);
+  }
+  const toasts = { corner: f.toast_corner.value, seconds };
+  await act(async () => {
+    await api("PUT", "/api/config/pip_frame", frame);
+    await api("PUT", "/api/config/toasts", toasts);
+  }, "Saved");
   await loadConfig();
 });
 

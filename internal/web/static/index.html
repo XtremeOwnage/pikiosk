@@ -96,6 +96,43 @@
             <label class="field grow"><span>Or open a URL</span><input id="ctl-url" type="url" placeholder="https://… or rtsp://…"></label>
             <button id="ctl-open" class="btn">Open</button>
           </div>
+          <h3>Picture-in-picture</h3>
+          <div class="field-row wrap">
+            <label class="field grow"><span>View</span><select id="pip-view"></select></label>
+            <label class="field w-md"><span>Corner</span><select id="pip-corner">
+              <option value="top-left">Top left</option>
+              <option value="top-right">Top right</option>
+              <option value="bottom-left">Bottom left</option>
+              <option value="bottom-right" selected>Bottom right</option>
+            </select></label>
+            <label class="field w-sm"><span>Width %</span><input id="pip-size" type="number" min="10" max="60" placeholder="25"></label>
+            <label class="field w-sm"><span>For seconds</span><input id="pip-duration" type="number" min="0" placeholder="Stay"></label>
+          </div>
+          <div class="field-row">
+            <label class="switch-label grow"><input type="checkbox" id="pip-pin" class="switch"> Keep open across restarts</label>
+            <button id="pip-open" class="btn"><svg class="ic"><use href="#i-plus"/></svg><span>Open</span></button>
+          </div>
+          <ul id="pip-list" class="list compact"></ul>
+          <h3>Toast</h3>
+          <div class="field-row wrap">
+            <label class="field grow"><span>Title</span><input id="toast-title" autocomplete="off"></label>
+            <label class="field w-md"><span>Level</span><select id="toast-level">
+              <option value="info">Info</option>
+              <option value="success">Success</option>
+              <option value="warning">Warning</option>
+              <option value="error">Error</option>
+              <option value="critical">Critical</option>
+            </select></label>
+          </div>
+          <div class="field-row wrap">
+            <label class="field grow"><span>Message</span><input id="toast-message" autocomplete="off"></label>
+            <label class="field w-sm"><span>Seconds</span><input id="toast-duration" type="number" min="0" placeholder="Default"></label>
+          </div>
+          <div class="field-row">
+            <label class="switch-label grow"><input type="checkbox" id="toast-countdown" class="switch"> Countdown bar</label>
+            <button id="toast-dismiss" class="btn">Dismiss all</button>
+            <button id="toast-send" class="btn"><svg class="ic"><use href="#i-play"/></svg><span>Send</span></button>
+          </div>
           <h3>Rotation</h3>
           <div class="field-row">
             <select id="ctl-rotation" class="grow" aria-label="Rotation"></select>
@@ -341,6 +378,29 @@
           
           <div class="card-foot"><button class="btn primary">Save</button></div>
         </form>
+        <form class="card" id="overlay-form">
+          <div class="card-head"><h2>Picture-in-picture and toasts</h2></div>
+          <div class="grid-fields">
+            <label class="field"><span>PiP frame width (px)</span><input name="frame_width" type="number" min="0" max="20" placeholder="3"><small>0 for none</small></label>
+            <label class="field"><span>PiP frame color</span><input name="frame_color" type="color"></label>
+            <label class="field"><span>Toast corner</span><select name="toast_corner">
+              <option value="top-right">Top right</option>
+              <option value="top-left">Top left</option>
+              <option value="bottom-right">Bottom right</option>
+              <option value="bottom-left">Bottom left</option>
+            </select></label>
+          </div>
+          <h3>Toast seconds by level</h3>
+          <div class="grid-fields">
+            <label class="field"><span>Info</span><input name="sec_info" type="number" min="0" max="3600" placeholder="8"></label>
+            <label class="field"><span>Success</span><input name="sec_success" type="number" min="0" max="3600" placeholder="8"></label>
+            <label class="field"><span>Warning</span><input name="sec_warning" type="number" min="0" max="3600" placeholder="15"></label>
+            <label class="field"><span>Error</span><input name="sec_error" type="number" min="0" max="3600" placeholder="0"></label>
+            <label class="field"><span>Critical</span><input name="sec_critical" type="number" min="0" max="3600" placeholder="0"></label>
+          </div>
+          <small class="muted">0 stays until dismissed; empty uses the default.</small>
+          <div class="card-foot"><button class="btn primary">Save</button></div>
+        </form>
       </div>
     </section>
 
@@ -513,6 +573,7 @@
           <div class="segmented">
             <label><input type="radio" name="type" value="web"><span>Web page</span></label>
             <label><input type="radio" name="type" value="stream"><span>Camera stream</span></label>
+            <label><input type="radio" name="type" value="printer"><span>3D printer</span></label>
           </div>
         </div>
         <label class="field"><span>URL</span><input name="url" required autocomplete="off" class="mono"><small id="ve-url-hint"></small></label>
@@ -555,6 +616,7 @@
         </fieldset>
       </div>
       <p id="ve-stream" class="muted small">Credentials go in the URL: rtsp://user:pass@camera/stream.</p>
+      <p id="ve-printer" class="muted small">Moonraker's address. Its responses need <code>Access-Control-Allow-Origin</code> for the kiosk.</p>
       <p id="ve-error" class="error" role="alert"></p>
     </div>
     <div class="drawer-foot">

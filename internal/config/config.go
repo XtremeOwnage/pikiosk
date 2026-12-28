@@ -24,7 +24,13 @@ type ViewType string
 const (
 	ViewWeb    ViewType = "web"
 	ViewStream ViewType = "stream"
+	// ViewPrinter shows print progress from a Moonraker (Klipper) API; URL
+	// is its base URL.
+	ViewPrinter ViewType = "printer"
 )
+
+// InBrowser reports whether the view is shown by the browser.
+func (v View) InBrowser() bool { return v.Type != ViewStream }
 
 type View struct {
 	Name string   `json:"name"`
@@ -81,6 +87,139 @@ func (v View) Equal(o View) bool { return reflect.DeepEqual(v, o) }
 func (c Config) Enabled(name string) bool {
 	v, ok := c.View(name)
 	return ok && !v.Disabled
+}
+
+// PiP is a picture-in-picture window kept open over every view.
+type PiP struct {
+	View string `json:"view"`
+	// Corner is top-left, top-right, bottom-left or bottom-right.
+	Corner string `json:"corner"`
+	// Size is the width in percent of the screen; 0 means 25.
+	Size int `json:"size,omitempty"`
+	// Frame overrides the frame width in pixels; -1 means none.
+	Frame    *int `json:"frame,omitempty"`
+	Disabled bool `json:"disabled,omitempty"`
+}
+
+// PiPFrame is the border drawn around picture-in-picture windows.
+type PiPFrame struct {
+	// Width in pixels, 0-20; nil means 3.
+	Width *int `json:"width,omitempty"`
+	// Color is #rrggbb; empty means #5a6472.
+	Color string `json:"color,omitempty"`
+}
+
+const (
+	defaultFrameWidth = 3
+	defaultFrameColor = "#5a6472"
+)
+
+var frameColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// FrameWidth returns the frame width for a window with the given override.
+func (f PiPFrame) FrameWidth(override *int) int {
+	w := defaultFrameWidth
+	if f.Width != nil {
+		w = *f.Width
+	}
+	if override != nil {
+		w = *override
+	}
+	return max(w, 0)
+}
+
+func (f PiPFrame) FrameColor() string {
+	if f.Color == "" {
+		return defaultFrameColor
+	}
+	return f.Color
+}
+
+// ValidFrame checks a frame width override: -1 to 20.
+func ValidFrame(w *int) error {
+	if w != nil && (*w < -1 || *w > 20) {
+		return errors.New("frame must be -1 (none) to 20 pixels")
+	}
+	return nil
+}
+
+// ToastLevels are the toast severities, mildest first.
+var ToastLevels = []string{"info", "success", "warning", "error", "critical"}
+
+// Toasts holds toast defaults.
+type Toasts struct {
+	// Corner is where toasts without one go; empty means top-right.
+	Corner string `json:"corner,omitempty"`
+	// Seconds is how long each level stays; 0 stays until dismissed. A
+	// missing level uses the built-in default.
+	Seconds map[string]int `json:"seconds,omitempty"`
+}
+
+// ToastSeconds returns how long a level stays on screen; 0 stays until
+// dismissed.
+func (t Toasts) ToastSeconds(level string) int {
+	if s, ok := t.Seconds[level]; ok {
+		return s
+	}
+	switch level {
+	case "warning":
+		return 15
+	case "error", "critical":
+		return 0
+	default:
+		return 8
+	}
+}
+
+func (t Toasts) ToastCorner() string {
+	if t.Corner == "" {
+		return "top-right"
+	}
+	return t.Corner
+}
+
+func (t Toasts) validate() error {
+	if t.Corner != "" && !slices.Contains(PiPCorners, t.Corner) {
+		return fmt.Errorf("toast corner must be one of %s", strings.Join(PiPCorners, ", "))
+	}
+	for l, s := range t.Seconds {
+		if !slices.Contains(ToastLevels, l) {
+			return fmt.Errorf("unknown toast level %q", l)
+		}
+		if s < 0 || s > 3600 {
+			return errors.New("toast seconds must be 0-3600")
+		}
+	}
+	return nil
+}
+
+func (f PiPFrame) validate() error {
+	if f.Width != nil && (*f.Width < 0 || *f.Width > 20) {
+		return errors.New("frame width must be 0-20 pixels")
+	}
+	if f.Color != "" && !frameColorPattern.MatchString(f.Color) {
+		return errors.New("frame color must be #rrggbb")
+	}
+	return nil
+}
+
+var PiPCorners = []string{"top-left", "top-right", "bottom-left", "bottom-right"}
+
+// ValidPiP checks a corner and size, filling in defaults.
+func ValidPiP(corner *string, size *int) error {
+	if *corner == "" {
+		*corner = "bottom-right"
+	}
+	if !slices.Contains(PiPCorners, *corner) {
+		return fmt.Errorf("corner must be one of %s", strings.Join(PiPCorners, ", "))
+	}
+	if *size == 0 {
+		*size = 25
+	}
+	if *size < 10 || *size > 60 {
+		return errors.New("size must be 10-60 percent")
+	}
+	return nil
 }
 
 // Rotation cycles through views; each step shows a view for Seconds.
@@ -245,6 +384,10 @@ type Config struct {
 	Views       []View     `json:"views"`
 	DefaultView string     `json:"default_view"`
 	Rotations   []Rotation `json:"rotations"`
+	// PiPs stay open over every view.
+	PiPs     []PiP    `json:"pips,omitempty"`
+	PiPFrame PiPFrame `json:"pip_frame,omitzero"`
+	Toasts   Toasts   `json:"toasts,omitzero"`
 	// DefaultRotation starts at boot instead of the default view.
 	DefaultRotation string      `json:"default_rotation"`
 	Audio           Audio       `json:"audio"`
@@ -304,8 +447,8 @@ func (c *Config) Validate() error {
 		if v.Type == "" {
 			v.Type = ViewWeb
 		}
-		if v.Type != ViewWeb && v.Type != ViewStream {
-			return fmt.Errorf("view %q: type must be web or stream", v.Name)
+		if v.Type != ViewWeb && v.Type != ViewStream && v.Type != ViewPrinter {
+			return fmt.Errorf("view %q: type must be web, stream or printer", v.Name)
 		}
 		if v.URL == "" {
 			return fmt.Errorf("view %q has no URL", v.Name)
@@ -341,8 +484,15 @@ func (c *Config) Validate() error {
 		default:
 			return fmt.Errorf("view %q: unknown auth type %q", v.Name, v.Auth.Type)
 		}
-		if v.Type == ViewStream && (v.Auth.Type != AuthNone || len(v.Headers) > 0 || v.CSS != "" || v.KeepLoaded) {
+		if v.Type != ViewWeb && (v.Auth.Type != AuthNone || len(v.Headers) > 0 || v.CSS != "" || v.KeepLoaded) {
 			return fmt.Errorf("view %q: auth, headers, CSS and keep loaded apply to web views only", v.Name)
+		}
+		if v.Type == ViewPrinter {
+			u, err := url.Parse(v.URL)
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+				return fmt.Errorf("view %q: printer URL must be http(s)://host[:port][/path]", v.Name)
+			}
+			v.URL = strings.TrimRight(v.URL, "/")
 		}
 		hdrs := v.Headers[:0]
 		for _, h := range v.Headers {
@@ -388,6 +538,24 @@ func (c *Config) Validate() error {
 				return fmt.Errorf("rotation %q: each view needs at least 3 seconds", r.Name)
 			}
 		}
+	}
+	for i := range c.PiPs {
+		p := &c.PiPs[i]
+		if !seen[p.View] {
+			return fmt.Errorf("picture-in-picture %d uses unknown view %q", i+1, p.View)
+		}
+		if err := ValidPiP(&p.Corner, &p.Size); err != nil {
+			return fmt.Errorf("picture-in-picture %d: %w", i+1, err)
+		}
+		if err := ValidFrame(p.Frame); err != nil {
+			return fmt.Errorf("picture-in-picture %d: %w", i+1, err)
+		}
+	}
+	if err := c.PiPFrame.validate(); err != nil {
+		return err
+	}
+	if err := c.Toasts.validate(); err != nil {
+		return err
 	}
 	if c.DefaultRotation != "" && !rotSeen[c.DefaultRotation] {
 		return fmt.Errorf("default rotation %q does not exist", c.DefaultRotation)

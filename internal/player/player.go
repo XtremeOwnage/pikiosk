@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -51,29 +52,7 @@ func (p *Player) Play(url string) error {
 		return errors.New("display is not running")
 	}
 	p.Stop()
-	args := []string{
-		"--fs",
-		"--no-input-terminal",
-		"--msg-level=all=warn",
-		"--term-osd=no",
-		"--no-osc",
-		"--no-input-default-bindings",
-		"--input-cursor=no",
-		"--cursor-autohide=always",
-		"--vo=gpu,wlshm",
-		"--gpu-context=wayland",
-		"--hwdec=auto-safe",
-		"--profile=low-latency",
-		"--untimed",
-		"--cache=no",
-		"--rtsp-transport=tcp",
-		"--network-timeout=10",
-		"--keep-open=no",
-		"--title=pikiosk-stream",
-		"--wayland-app-id=pikiosk-stream",
-		"--mute=yes",
-		"--", url,
-	}
+	args := mpvArgs(url, "pikiosk-stream", true)
 	cmd := exec.Command(p.binary, args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGTERM}
 	cmd.Env = append(os.Environ(), "WAYLAND_DISPLAY="+wayland, "XDG_RUNTIME_DIR="+p.runtimeDir)
@@ -188,6 +167,58 @@ func (t *tail) String() string {
 		lines = append(lines, p)
 	}
 	return strings.Join(lines, "; ")
+}
+
+func mpvArgs(url, appID string, fullscreen bool) []string {
+	var args []string
+	if fullscreen {
+		args = append(args, "--fs")
+	}
+	return append(args,
+		"--no-input-terminal",
+		"--msg-level=all=warn",
+		"--term-osd=no",
+		"--no-osc",
+		"--no-input-default-bindings",
+		"--input-cursor=no",
+		"--cursor-autohide=always",
+		"--vo=gpu,wlshm",
+		"--gpu-context=wayland",
+		"--hwdec=auto-safe",
+		"--profile=low-latency",
+		"--untimed",
+		"--cache=no",
+		"--rtsp-transport=tcp",
+		"--network-timeout=10",
+		"--keep-open=no",
+		"--title="+appID,
+		"--wayland-app-id="+appID,
+		"--mute=yes",
+		"--", url,
+	)
+}
+
+// StartWindow plays url in its own mpv window with the given Wayland app id,
+// apart from the full-screen stream. lowres 1-3 decodes MJPEG at 1/2, 1/4 or
+// 1/8 size, which cuts drawing the frames to a fraction of the CPU. Stop it
+// by killing its process group.
+func StartWindow(binary, runtimeDir, url, appID string, lowres int) (*exec.Cmd, error) {
+	if binary == "" {
+		binary = "mpv"
+	}
+	wayland, ok := display.WaylandDisplay(runtimeDir)
+	if !ok {
+		return nil, errors.New("display is not running")
+	}
+	args := mpvArgs(url, appID, false)
+	pre := []string{"--border=no", "--keepaspect-window=no"}
+	if lowres > 0 {
+		pre = append(pre, "--vd-lavc-o=lowres="+strconv.Itoa(lowres))
+	}
+	cmd := exec.Command(binary, append(pre, args...)...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGTERM}
+	cmd.Env = append(os.Environ(), "WAYLAND_DISPLAY="+wayland, "XDG_RUNTIME_DIR="+runtimeDir)
+	return cmd, cmd.Start()
 }
 
 // Run stops the player when ctx ends.

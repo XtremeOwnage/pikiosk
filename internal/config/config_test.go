@@ -91,3 +91,71 @@ func TestUpdateWindow(t *testing.T) {
 		t.Error("bad time accepted")
 	}
 }
+
+func TestPiPValidation(t *testing.T) {
+	c := Default("k")
+	c.Views = []View{{Name: "p", Type: ViewPrinter, URL: "https://printer.lan/c5/"}}
+	c.PiPs = []PiP{{View: "p"}}
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if c.PiPs[0].Corner != "bottom-right" || c.PiPs[0].Size != 25 {
+		t.Errorf("defaults not filled: %+v", c.PiPs[0])
+	}
+	if c.Views[0].URL != "https://printer.lan/c5" {
+		t.Errorf("printer URL not trimmed: %q", c.Views[0].URL)
+	}
+	c.PiPs = []PiP{{View: "missing"}}
+	if c.Validate() == nil {
+		t.Error("unknown view accepted")
+	}
+	c.PiPs = []PiP{{View: "p", Corner: "middle"}}
+	if c.Validate() == nil {
+		t.Error("bad corner accepted")
+	}
+	c.PiPs = []PiP{{View: "p", Size: 90}}
+	if c.Validate() == nil {
+		t.Error("bad size accepted")
+	}
+	c.PiPs = nil
+	c.Views[0].CSS = "x"
+	if c.Validate() == nil {
+		t.Error("CSS accepted on a printer view")
+	}
+}
+
+func TestPiPFrame(t *testing.T) {
+	w := func(n int) *int { return &n }
+	var f PiPFrame
+	if f.FrameWidth(nil) != 3 || f.FrameColor() != "#5a6472" {
+		t.Fatal("defaults")
+	}
+	f = PiPFrame{Width: w(0), Color: "#ff0000"}
+	if f.FrameWidth(nil) != 0 || f.FrameWidth(w(5)) != 5 || f.FrameWidth(w(-1)) != 0 {
+		t.Fatal("overrides")
+	}
+	for _, bad := range []PiPFrame{{Width: w(21)}, {Width: w(-1)}, {Color: "red"}} {
+		if bad.validate() == nil {
+			t.Errorf("accepted %+v", bad)
+		}
+	}
+	if ValidFrame(w(-2)) == nil || ValidFrame(w(-1)) != nil {
+		t.Error("ValidFrame")
+	}
+}
+
+func TestToastDefaults(t *testing.T) {
+	var d Toasts
+	if d.ToastSeconds("info") != 8 || d.ToastSeconds("error") != 0 || d.ToastCorner() != "top-right" {
+		t.Fatal("defaults")
+	}
+	d = Toasts{Corner: "bottom-left", Seconds: map[string]int{"error": 30}}
+	if d.validate() != nil || d.ToastSeconds("error") != 30 || d.ToastSeconds("warning") != 15 {
+		t.Fatal("overrides")
+	}
+	for _, bad := range []Toasts{{Corner: "middle"}, {Seconds: map[string]int{"loud": 5}}, {Seconds: map[string]int{"info": -1}}} {
+		if bad.validate() == nil {
+			t.Errorf("accepted %+v", bad)
+		}
+	}
+}

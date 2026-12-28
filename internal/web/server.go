@@ -7,6 +7,7 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -86,6 +87,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/oidc/callback", s.oidcCallback)
 	mux.HandleFunc("POST /api/activity", s.activity)
 	mux.HandleFunc("GET /api/welcome", s.welcome)
+	mux.HandleFunc("GET /api/toasts/live", s.localOnly(s.toastFeed))
+	mux.HandleFunc("POST /api/toasts/live/dismiss", s.localOnly(s.toastTap))
 
 	api := func(pattern string, h http.HandlerFunc) { mux.Handle(pattern, s.requireAuth(h)) }
 	api("GET /api/state", s.getState)
@@ -104,6 +107,10 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/rotation/stop", s.cmdShortcut("stop_rotation"))
 	api("POST /api/rotation/next", s.cmdShortcut("next"))
 	api("POST /api/cast/stop", s.cmdShortcut("stop_cast"))
+	api("POST /api/pip", s.cmdShortcut("pip"))
+	api("POST /api/pip/close", s.cmdShortcut("close_pip"))
+	api("POST /api/toast", s.toast)
+	api("POST /api/toast/dismiss", s.cmdShortcut("dismiss_toast"))
 	api("POST /api/cast/youtube/link", s.linkYouTube)
 	api("POST /api/sound/play", s.cmdShortcut("play_sound"))
 	api("POST /api/sound/stop", s.cmdShortcut("stop_sound"))
@@ -121,6 +128,9 @@ func (s *Server) Handler() http.Handler {
 	api("PUT /api/config/general", s.putGeneral)
 	api("PUT /api/config/views", s.putViews)
 	api("PUT /api/config/rotations", s.putRotations)
+	api("PUT /api/config/pips", s.putPiPs)
+	api("PUT /api/config/pip_frame", s.putPiPFrame)
+	api("PUT /api/config/toasts", s.putToasts)
 	api("PUT /api/config/audio", s.putAudio)
 	api("PUT /api/config/cast", s.putCast)
 	api("PUT /api/config/mqtt", s.putMQTT)
@@ -160,7 +170,15 @@ func securityHeaders(h http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+		csp := "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
+		switch r.URL.Path {
+		case "/printer.html":
+			// The printer page reads a Moonraker API on another host.
+			csp += "; connect-src 'self' http: https:"
+		case "/toast.html":
+			csp = strings.Replace(csp, "img-src 'self'", "img-src 'self' http: https:", 1)
+		}
+		w.Header().Set("Content-Security-Policy", csp)
 		h.ServeHTTP(w, r)
 	})
 }
@@ -410,6 +428,93 @@ func (s *Server) run(w http.ResponseWriter, r *http.Request, cmd mqtt.Command) {
 	writeJSON(w, s.Kiosk.State())
 }
 
+func (s *Server) toast(w http.ResponseWriter, r *http.Request) {
+	var cmd mqtt.Command
+	if !decode(w, r, &cmd) {
+		return
+	}
+	id, err := s.Kiosk.ShowToast(r.Context(), kiosk.ToastSpec{
+		ID: cmd.ID, Level: cmd.Level, Title: cmd.Title, Message: cmd.Message, Icon: cmd.Icon,
+		Corner: cmd.Corner, Progress: cmd.Progress, Countdown: cmd.Countdown,
+		Duration: cmd.Duration, Sticky: cmd.Sticky, Sound: cmd.Sound,
+	})
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err)
+		return
+	}
+	writeJSON(w, map[string]string{"id": id})
+}
+
+// localOnly serves the kiosk's own pages, which run on the device without a
+// login.
+func (s *Server) localOnly(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		host, _, err := net.SplitHostPort(r.RemoteAddr)
+		ip := net.ParseIP(host)
+		if err != nil || ip == nil || !ip.IsLoopback() || r.Header.Get("X-Forwarded-For") != "" {
+			writeErr(w, http.StatusForbidden, errors.New("only from the kiosk itself"))
+			return
+		}
+		h(w, r)
+	}
+}
+
+// toastFeed streams the open toasts as server-sent events.
+func (s *Server) toastFeed(w http.ResponseWriter, r *http.Request) {
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		writeErr(w, http.StatusInternalServerError, errors.New("streaming unsupported"))
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-store")
+	ch, stop := s.Kiosk.SubscribeToasts()
+	defer stop()
+	ping := time.NewTicker(25 * time.Second)
+	defer ping.Stop()
+	send := func() bool {
+		data, _ := json.Marshal(map[string]any{"now": time.Now(), "toasts": s.Kiosk.Toasts()})
+		if _, err := fmt.Fprintf(w, "data: %s\n\n", data); err != nil {
+			return false
+		}
+		flusher.Flush()
+		return true
+	}
+	if !send() {
+		return
+	}
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case <-ch:
+			if !send() {
+				return
+			}
+		case <-ping.C:
+			if _, err := fmt.Fprint(w, ": ping\n\n"); err != nil {
+				return
+			}
+			flusher.Flush()
+		}
+	}
+}
+
+func (s *Server) toastTap(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("X-Pikiosk") == "" {
+		writeErr(w, http.StatusForbidden, errors.New("missing X-Pikiosk header"))
+		return
+	}
+	var body struct {
+		ID string `json:"id"`
+	}
+	if !decode(w, r, &body) || body.ID == "" {
+		return
+	}
+	_ = s.Kiosk.DismissToast(body.ID)
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
 func (s *Server) screenshot(w http.ResponseWriter, r *http.Request) {
 	img, err := s.Browser.Screenshot(r.Context(), 60)
 	if err != nil {
@@ -592,6 +697,13 @@ func (s *Server) putViews(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		pips := slices.Clone(c.PiPs)
+		for i, p := range pips {
+			if nu, ok := body.Renames[p.View]; ok {
+				pips[i].View = nu
+			}
+		}
+		c.PiPs = pips
 		if nu, ok := body.Renames[c.DefaultView]; ok && body.DefaultView == c.DefaultView {
 			body.DefaultView = nu
 		}
@@ -614,6 +726,32 @@ func (s *Server) putRotations(w http.ResponseWriter, r *http.Request) {
 		c.DefaultRotation = body.DefaultRotation
 		return nil
 	})
+}
+
+func (s *Server) putPiPs(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		PiPs []config.PiP `json:"pips"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	s.update(w, func(c *config.Config) error { c.PiPs = body.PiPs; return nil })
+}
+
+func (s *Server) putPiPFrame(w http.ResponseWriter, r *http.Request) {
+	var f config.PiPFrame
+	if !decode(w, r, &f) {
+		return
+	}
+	s.update(w, func(c *config.Config) error { c.PiPFrame = f; return nil })
+}
+
+func (s *Server) putToasts(w http.ResponseWriter, r *http.Request) {
+	var t config.Toasts
+	if !decode(w, r, &t) {
+		return
+	}
+	s.update(w, func(c *config.Config) error { c.Toasts = t; return nil })
 }
 
 func (s *Server) putAudio(w http.ResponseWriter, r *http.Request) {
