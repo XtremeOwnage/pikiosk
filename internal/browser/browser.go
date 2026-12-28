@@ -86,6 +86,11 @@ type Browser struct {
 	running   bool
 	lastErr   string
 	restarts  int
+
+	// windowMu serialises OpenWindow, which creates windowCtx on first use.
+	windowMu  sync.Mutex
+	windowCtx string
+	windows   map[string]bool
 }
 
 func New(opts Options, log *slog.Logger) *Browser {
@@ -95,7 +100,7 @@ func New(opts Options, log *slog.Logger) *Browser {
 	if opts.Port == 0 {
 		opts.Port = 9222
 	}
-	return &Browser{opts: opts, log: log.With("component", "browser"), swapped: make(chan struct{}, 1)}
+	return &Browser{opts: opts, log: log.With("component", "browser"), swapped: make(chan struct{}, 1), windows: map[string]bool{}}
 }
 
 type Status struct {
@@ -201,6 +206,8 @@ func (b *Browser) runOnce(ctx context.Context, wayland string) error {
 	b.mu.Lock()
 	b.running = false
 	b.proc = nil
+	b.windowCtx = ""
+	b.windows = map[string]bool{}
 	b.mu.Unlock()
 	b.dropTabs()
 	if err == nil {
@@ -259,7 +266,7 @@ func (b *Browser) attach(ctx context.Context, id, wsURL string) (*tab, error) {
 // the desired page whenever a new connection is made.
 func (b *Browser) connectLoop(ctx context.Context) {
 	for ctx.Err() == nil {
-		id, wsURL, err := findPage(ctx, b.opts.Port)
+		id, wsURL, err := findPage(ctx, b.opts.Port, b.isWindow)
 		if err != nil {
 			sleep(ctx, 500*time.Millisecond)
 			continue
@@ -566,7 +573,7 @@ func (b *Browser) closeOthers(ctx context.Context, keepID string) {
 		return
 	}
 	for _, id := range ids {
-		if id != keepID && id != "" {
+		if id != keepID && id != "" && !b.isWindow(id) {
 			_ = b.browserCall(ctx, "Target.closeTarget", map[string]any{"targetId": id}, nil)
 		}
 	}

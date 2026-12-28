@@ -24,7 +24,13 @@ type ViewType string
 const (
 	ViewWeb    ViewType = "web"
 	ViewStream ViewType = "stream"
+	// ViewPrinter shows print progress from a Moonraker (Klipper) API; URL
+	// is its base URL.
+	ViewPrinter ViewType = "printer"
 )
+
+// InBrowser reports whether the view is shown by the browser.
+func (v View) InBrowser() bool { return v.Type != ViewStream }
 
 type View struct {
 	Name string   `json:"name"`
@@ -81,6 +87,35 @@ func (v View) Equal(o View) bool { return reflect.DeepEqual(v, o) }
 func (c Config) Enabled(name string) bool {
 	v, ok := c.View(name)
 	return ok && !v.Disabled
+}
+
+// PiP is a picture-in-picture window kept open over every view.
+type PiP struct {
+	View string `json:"view"`
+	// Corner is top-left, top-right, bottom-left or bottom-right.
+	Corner string `json:"corner"`
+	// Size is the width in percent of the screen; 0 means 25.
+	Size     int  `json:"size,omitempty"`
+	Disabled bool `json:"disabled,omitempty"`
+}
+
+var PiPCorners = []string{"top-left", "top-right", "bottom-left", "bottom-right"}
+
+// ValidPiP checks a corner and size, filling in defaults.
+func ValidPiP(corner *string, size *int) error {
+	if *corner == "" {
+		*corner = "bottom-right"
+	}
+	if !slices.Contains(PiPCorners, *corner) {
+		return fmt.Errorf("corner must be one of %s", strings.Join(PiPCorners, ", "))
+	}
+	if *size == 0 {
+		*size = 25
+	}
+	if *size < 10 || *size > 60 {
+		return errors.New("size must be 10-60 percent")
+	}
+	return nil
 }
 
 // Rotation cycles through views; each step shows a view for Seconds.
@@ -245,6 +280,8 @@ type Config struct {
 	Views       []View     `json:"views"`
 	DefaultView string     `json:"default_view"`
 	Rotations   []Rotation `json:"rotations"`
+	// PiPs stay open over every view.
+	PiPs []PiP `json:"pips,omitempty"`
 	// DefaultRotation starts at boot instead of the default view.
 	DefaultRotation string      `json:"default_rotation"`
 	Audio           Audio       `json:"audio"`
@@ -304,8 +341,8 @@ func (c *Config) Validate() error {
 		if v.Type == "" {
 			v.Type = ViewWeb
 		}
-		if v.Type != ViewWeb && v.Type != ViewStream {
-			return fmt.Errorf("view %q: type must be web or stream", v.Name)
+		if v.Type != ViewWeb && v.Type != ViewStream && v.Type != ViewPrinter {
+			return fmt.Errorf("view %q: type must be web, stream or printer", v.Name)
 		}
 		if v.URL == "" {
 			return fmt.Errorf("view %q has no URL", v.Name)
@@ -341,8 +378,15 @@ func (c *Config) Validate() error {
 		default:
 			return fmt.Errorf("view %q: unknown auth type %q", v.Name, v.Auth.Type)
 		}
-		if v.Type == ViewStream && (v.Auth.Type != AuthNone || len(v.Headers) > 0 || v.CSS != "" || v.KeepLoaded) {
+		if v.Type != ViewWeb && (v.Auth.Type != AuthNone || len(v.Headers) > 0 || v.CSS != "" || v.KeepLoaded) {
 			return fmt.Errorf("view %q: auth, headers, CSS and keep loaded apply to web views only", v.Name)
+		}
+		if v.Type == ViewPrinter {
+			u, err := url.Parse(v.URL)
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+				return fmt.Errorf("view %q: printer URL must be http(s)://host[:port][/path]", v.Name)
+			}
+			v.URL = strings.TrimRight(v.URL, "/")
 		}
 		hdrs := v.Headers[:0]
 		for _, h := range v.Headers {
@@ -387,6 +431,15 @@ func (c *Config) Validate() error {
 			if it.Seconds < 3 {
 				return fmt.Errorf("rotation %q: each view needs at least 3 seconds", r.Name)
 			}
+		}
+	}
+	for i := range c.PiPs {
+		p := &c.PiPs[i]
+		if !seen[p.View] {
+			return fmt.Errorf("picture-in-picture %d uses unknown view %q", i+1, p.View)
+		}
+		if err := ValidPiP(&p.Corner, &p.Size); err != nil {
+			return fmt.Errorf("picture-in-picture %d: %w", i+1, err)
 		}
 	}
 	if c.DefaultRotation != "" && !rotSeen[c.DefaultRotation] {

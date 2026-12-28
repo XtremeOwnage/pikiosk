@@ -86,6 +86,7 @@ func (c *Config) Restore(src Config, sections []string) error {
 		}
 		c.Views, c.DefaultView = src.Views, src.DefaultView
 		c.Rotations, c.DefaultRotation = src.Rotations, src.DefaultRotation
+		c.PiPs = src.PiPs
 	}
 	if has("sounds") {
 		c.Audio = src.Audio

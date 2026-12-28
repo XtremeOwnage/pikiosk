@@ -96,6 +96,23 @@
             <label class="field grow"><span>Or open a URL</span><input id="ctl-url" type="url" placeholder="https://… or rtsp://…"></label>
             <button id="ctl-open" class="btn">Open</button>
           </div>
+          <h3>Picture-in-picture</h3>
+          <div class="field-row wrap">
+            <label class="field grow"><span>View</span><select id="pip-view"></select></label>
+            <label class="field w-sm"><span>Corner</span><select id="pip-corner">
+              <option value="top-left">Top left</option>
+              <option value="top-right">Top right</option>
+              <option value="bottom-left">Bottom left</option>
+              <option value="bottom-right" selected>Bottom right</option>
+            </select></label>
+            <label class="field w-sm"><span>Width %</span><input id="pip-size" type="number" min="10" max="60" placeholder="25"></label>
+            <label class="field w-sm"><span>For seconds</span><input id="pip-duration" type="number" min="0" placeholder="Stay"></label>
+          </div>
+          <div class="field-row">
+            <label class="switch-label grow"><input type="checkbox" id="pip-pin" class="switch"> Keep open across restarts</label>
+            <button id="pip-open" class="btn"><svg class="ic"><use href="#i-plus"/></svg><span>Open</span></button>
+          </div>
+          <ul id="pip-list" class="list compact"></ul>
           <h3>Rotation</h3>
           <div class="field-row">
             <select id="ctl-rotation" class="grow" aria-label="Rotation"></select>
@@ -513,6 +530,7 @@
           <div class="segmented">
             <label><input type="radio" name="type" value="web"><span>Web page</span></label>
             <label><input type="radio" name="type" value="stream"><span>Camera stream</span></label>
+            <label><input type="radio" name="type" value="printer"><span>3D printer</span></label>
           </div>
         </div>
         <label class="field"><span>URL</span><input name="url" required autocomplete="off" class="mono"><small id="ve-url-hint"></small></label>
@@ -555,6 +573,7 @@
         </fieldset>
       </div>
       <p id="ve-stream" class="muted small">Credentials go in the URL: rtsp://user:pass@camera/stream.</p>
+      <p id="ve-printer" class="muted small">Moonraker's address. Its responses need <code>Access-Control-Allow-Origin</code> for the kiosk.</p>
       <p id="ve-error" class="error" role="alert"></p>
     </div>
     <div class="drawer-foot">

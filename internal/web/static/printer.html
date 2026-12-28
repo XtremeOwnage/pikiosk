@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Printer</title>
+<link rel="stylesheet" href="printer.css">
+<script src="printer.js" defer></script>
+</head>
+<body class="state-loading">
+<main>
+  <header>
+    <h1 id="name"></h1>
+    <span id="state" class="chip">Connecting</span>
+  </header>
+  <p id="file" class="file"></p>
+  <div class="big">
+    <span id="pct" class="pct"></span>
+    <span id="filament" class="filament"><i id="swatch"></i><span id="filament-name"></span></span>
+  </div>
+  <div class="bar"><div id="bar"></div></div>
+  <dl class="stats">
+    <div><dt>Elapsed</dt><dd id="elapsed">–</dd></div>
+    <div><dt>Left</dt><dd id="left">–</dd></div>
+    <div><dt>Done at</dt><dd id="eta">–</dd></div>
+    <div id="layers-box"><dt>Layers</dt><dd id="layers">–</dd></div>
+  </dl>
+  <p id="message" class="message"></p>
+</main>
+</body>
+</html>

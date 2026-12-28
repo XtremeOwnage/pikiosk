@@ -39,6 +39,10 @@ type Command struct {
 	On       *bool   `json:"on,omitempty"`
 	Duration float64 `json:"duration,omitempty"` // seconds
 	Volume   *int    `json:"volume,omitempty"`   // per-sound volume 0-100
+	// ID, Corner and Size are for picture-in-picture.
+	ID     string `json:"id,omitempty"`
+	Corner string `json:"corner,omitempty"`
+	Size   int    `json:"size,omitempty"` // percent of the screen width
 }
 
 // Actions lists every command action, for documentation and the UI.
@@ -46,7 +50,7 @@ var Actions = []string{
 	"view", "url", "stream", "stop_stream", "reload", "restart_browser",
 	"rotation", "resume_rotation", "stop_rotation", "next", "install_update", "stop_cast",
 	"play_sound", "stop_sound", "volume", "list_sounds",
-	"screen", "wake", "brightness", "reboot",
+	"screen", "wake", "brightness", "reboot", "pip", "close_pip",
 }
 
 type Bridge struct {
@@ -289,8 +293,10 @@ func (b *Bridge) publishEvent(ev kiosk.Event) {
 func simpleCommand(sub, payload string) Command {
 	cmd := Command{Action: sub}
 	switch sub {
-	case "view", "rotation", "enable_view", "disable_view":
+	case "view", "rotation", "enable_view", "disable_view", "pip":
 		cmd.Name = payload
+	case "close_pip":
+		cmd.ID = payload
 	case "url", "stream":
 		cmd.URL = payload
 	case "play_sound":
@@ -381,6 +387,11 @@ func Execute(ctx context.Context, k *kiosk.Kiosk, cmd Command) error {
 		return system.Reboot(ctx)
 	case "stop_cast":
 		return k.StopWebCast(ctx)
+	case "pip":
+		_, err := k.OpenPiP(cmd.ID, cmd.Name, cmd.Corner, cmd.Size, d)
+		return err
+	case "close_pip":
+		return k.ClosePiP(cmd.ID)
 	case "install_update":
 		k.Emit("update", "install requested")
 		return system.StartUnit(ctx, system.UpgradeUnit)

@@ -1,0 +1,40 @@
+---
+title: Picture-in-picture
+description: Small windows over the main view, and the 3D printer view.
+---
+
+# Picture-in-picture
+
+A picture-in-picture (PiP) window shows a view in a corner of the screen, over whatever is showing: a web page, a stream or a rotation. Any view can open as one.
+
+| Setting | |
+| --- | --- |
+| View | Any view. Web and printer views open in a Chromium window, streams in an mpv window. |
+| Corner | `top-left`, `top-right`, `bottom-left` or `bottom-right` (default). Windows in the same corner stack toward the middle of the screen. |
+| Size | Width in percent of the screen, 10-60, default 25. The height is 9/16 of the width. Chromium windows are at least 500 px wide. |
+| Duration | Seconds until it closes; none keeps it open until closed. |
+
+## Opening and closing
+
+| From | |
+| --- | --- |
+| Control → *Picture-in-picture* | Pick a view, corner, width and duration. *Keep open across restarts* saves it in the configuration instead. Open windows are listed below, each with a close button. |
+| REST | `POST /api/pip` and `POST /api/pip/close`, see the [REST API](../reference/rest-api.md#commands). |
+| MQTT | `…/cmd/pip`, `…/cmd/close_pip`, or `{"action": "pip", …}` on `…/cmd`, see [MQTT](../reference/mqtt.md#commands). |
+| Configuration | `pips` in `PUT /api/config/pips`: windows that open at boot and stay open. |
+
+Giving a window an `id` replaces the window with that id, so an automation can move or resize its own window without opening another.
+
+## Screen layout
+
+Sway hides floating windows behind a full-screen one. While a PiP window is open, the browser and the stream window leave full-screen mode and cover the screen as ordinary borderless windows; they go back to full screen when the last PiP closes.
+
+## Printer view
+
+The *3D printer* view type shows a Klipper printer's progress from its Moonraker API: state, file, percent done, elapsed time, time left, finish time, layers and filament. It fits any window size, so it works full screen and as a PiP.
+
+| Field | |
+| --- | --- |
+| URL | Moonraker's base URL, such as `http://printer.lan:7125`. |
+
+The page polls `/printer/objects/query?print_stats&display_status&virtual_sdcard` every 3 s while printing and every 15 s otherwise, and `/server/files/metadata` once per file for the slicer's estimate and layer count. The kiosk page calls Moonraker from another origin, so Moonraker (`cors_domains` in `moonraker.conf`) or a proxy in front of it must answer with `Access-Control-Allow-Origin`.

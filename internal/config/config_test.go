@@ -91,3 +91,35 @@ func TestUpdateWindow(t *testing.T) {
 		t.Error("bad time accepted")
 	}
 }
+
+func TestPiPValidation(t *testing.T) {
+	c := Default("k")
+	c.Views = []View{{Name: "p", Type: ViewPrinter, URL: "https://printer.lan/c5/"}}
+	c.PiPs = []PiP{{View: "p"}}
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if c.PiPs[0].Corner != "bottom-right" || c.PiPs[0].Size != 25 {
+		t.Errorf("defaults not filled: %+v", c.PiPs[0])
+	}
+	if c.Views[0].URL != "https://printer.lan/c5" {
+		t.Errorf("printer URL not trimmed: %q", c.Views[0].URL)
+	}
+	c.PiPs = []PiP{{View: "missing"}}
+	if c.Validate() == nil {
+		t.Error("unknown view accepted")
+	}
+	c.PiPs = []PiP{{View: "p", Corner: "middle"}}
+	if c.Validate() == nil {
+		t.Error("bad corner accepted")
+	}
+	c.PiPs = []PiP{{View: "p", Size: 90}}
+	if c.Validate() == nil {
+		t.Error("bad size accepted")
+	}
+	c.PiPs = nil
+	c.Views[0].CSS = "x"
+	if c.Validate() == nil {
+		t.Error("CSS accepted on a printer view")
+	}
+}

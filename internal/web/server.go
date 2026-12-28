@@ -104,6 +104,8 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/rotation/stop", s.cmdShortcut("stop_rotation"))
 	api("POST /api/rotation/next", s.cmdShortcut("next"))
 	api("POST /api/cast/stop", s.cmdShortcut("stop_cast"))
+	api("POST /api/pip", s.cmdShortcut("pip"))
+	api("POST /api/pip/close", s.cmdShortcut("close_pip"))
 	api("POST /api/cast/youtube/link", s.linkYouTube)
 	api("POST /api/sound/play", s.cmdShortcut("play_sound"))
 	api("POST /api/sound/stop", s.cmdShortcut("stop_sound"))
@@ -121,6 +123,7 @@ func (s *Server) Handler() http.Handler {
 	api("PUT /api/config/general", s.putGeneral)
 	api("PUT /api/config/views", s.putViews)
 	api("PUT /api/config/rotations", s.putRotations)
+	api("PUT /api/config/pips", s.putPiPs)
 	api("PUT /api/config/audio", s.putAudio)
 	api("PUT /api/config/cast", s.putCast)
 	api("PUT /api/config/mqtt", s.putMQTT)
@@ -160,7 +163,12 @@ func securityHeaders(h http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+		csp := "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
+		if r.URL.Path == "/printer.html" {
+			// The printer page reads a Moonraker API on another host.
+			csp += "; connect-src 'self' http: https:"
+		}
+		w.Header().Set("Content-Security-Policy", csp)
 		h.ServeHTTP(w, r)
 	})
 }
@@ -592,6 +600,13 @@ func (s *Server) putViews(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		pips := slices.Clone(c.PiPs)
+		for i, p := range pips {
+			if nu, ok := body.Renames[p.View]; ok {
+				pips[i].View = nu
+			}
+		}
+		c.PiPs = pips
 		if nu, ok := body.Renames[c.DefaultView]; ok && body.DefaultView == c.DefaultView {
 			body.DefaultView = nu
 		}
@@ -614,6 +629,16 @@ func (s *Server) putRotations(w http.ResponseWriter, r *http.Request) {
 		c.DefaultRotation = body.DefaultRotation
 		return nil
 	})
+}
+
+func (s *Server) putPiPs(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		PiPs []config.PiP `json:"pips"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	s.update(w, func(c *config.Config) error { c.PiPs = body.PiPs; return nil })
 }
 
 func (s *Server) putAudio(w http.ResponseWriter, r *http.Request) {

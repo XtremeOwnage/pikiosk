@@ -31,6 +31,8 @@ Simple topics take the value as the payload:
 | `…/cmd/brightness` | `0`-`100` |
 | `…/cmd/reload`, `…/cmd/restart_browser`, `…/cmd/reboot` | anything |
 | `…/cmd/stop_cast` | anything (ends a YouTube cast) |
+| `…/cmd/pip` | View name (opens it as a picture-in-picture window, bottom right) |
+| `…/cmd/close_pip` | Window id; empty closes all except the configured ones |
 | `…/cmd/install_update` | anything (same as System → Update; Home Assistant's update entity sends `install`) |
 
 `…/cmd` takes JSON for the same actions, with extra parameters:
@@ -44,6 +46,8 @@ Simple topics take the value as the payload:
 {"action": "rotation", "name": "daytime"}
 {"action": "disable_view", "name": "weather"}
 {"action": "screen", "on": false}
+{"action": "pip", "name": "printer", "corner": "top-right", "size": 25, "duration": 600, "id": "printer"}
+{"action": "close_pip", "id": "printer"}
 ```
 
 `duration` (seconds) makes a view temporary: afterwards the kiosk goes back to what it was showing, or to its rotation.

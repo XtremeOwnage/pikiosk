@@ -26,6 +26,7 @@ import (
 	"github.com/XtremeOwnage/pikiosk/internal/display"
 	"github.com/XtremeOwnage/pikiosk/internal/kiosk"
 	"github.com/XtremeOwnage/pikiosk/internal/mqtt"
+	"github.com/XtremeOwnage/pikiosk/internal/pip"
 	"github.com/XtremeOwnage/pikiosk/internal/player"
 	"github.com/XtremeOwnage/pikiosk/internal/system"
 	"github.com/XtremeOwnage/pikiosk/internal/update"
@@ -85,7 +86,10 @@ func run(log *slog.Logger, stateDir, listen, chromium, mpv string, devtools int,
 	}
 	au := audio.New(mpv, runtimeDir, filepath.Join(stateDir, "sounds"), builtinSounds, log)
 	port := listenPort(listen)
-	k := kiosk.New(cfg, br, pl, au, display.New(runtimeDir), "http://127.0.0.1:"+port+"/welcome.html", log)
+	disp := display.New(runtimeDir)
+	k := kiosk.New(cfg, br, pl, au, disp, "http://127.0.0.1:"+port+"/welcome.html", log)
+	pips := pip.New(br, disp, mpv, runtimeDir, log)
+	k.SetPiP(pips)
 
 	rx := cast.New(envOr("PIKIOSK_UXPLAY", "uxplay"), runtimeDir, log)
 	rx.OnChange(func(active bool) { k.SetCasting(context.Background(), active) })
@@ -164,6 +168,7 @@ func run(log *slog.Logger, stateDir, listen, chromium, mpv string, devtools int,
 	go yt.Run(ctx)
 	go ytv.keepReady(ctx)
 	go k.Run(ctx)
+	go pips.Run(ctx)
 	go bridge.Run(ctx)
 	go upd.Run(ctx)
 	go autoUpdate(ctx, cfg, upd, k, filepath.Join(stateDir, "auto-update.last"), log)

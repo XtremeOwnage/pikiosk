@@ -17,6 +17,9 @@ let
     focus_on_window_activation focus
     seat * hide_cursor 3000
     for_window [app_id="pikiosk-stream"] fullscreen enable
+    # Picture-in-picture windows; kioskd sizes and places them.
+    for_window [app_id="^pikiosk-pip-"] floating enable, sticky enable
+    for_window [title="^pikiosk-pip-"] floating enable, sticky enable
 
     # Report input to kioskd for idle tracking and wake-on-touch.
     exec ${pkgs.swayidle}/bin/swayidle -w timeout 2 true resume '${pkgs.curl}/bin/curl -fsS -m 2 -X POST http://127.0.0.1:${port}/api/activity'
