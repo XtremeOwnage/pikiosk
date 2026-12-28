@@ -60,7 +60,11 @@ type Window struct {
 	Corner Corner
 	// Size is the width in percent of the screen width; the height is 9/16
 	// of the width.
-	Size    int
+	Size int
+	// Width and Height, in pixels, replace Size when both are set.
+	Width, Height int
+	// First places the window nearest its corner, before the others.
+	First   bool
 	Content Content
 }
 
@@ -119,7 +123,7 @@ func (m *Manager) Set(w Window) {
 	nw := &win{Window: w, seq: m.seq}
 	if old != nil {
 		if old.Content.Stream == w.Content.Stream && pageSame(old.Content.Page, w.Content.Page) {
-			old.Corner, old.Size = w.Corner, w.Size
+			old.Corner, old.Size, old.Width, old.Height = w.Corner, w.Size, w.Width, w.Height
 			nw = nil
 		} else {
 			nw.seq = old.seq
@@ -320,7 +324,15 @@ func (m *Manager) reconcile(ctx context.Context) {
 		return
 	}
 
-	slices.SortFunc(wins, func(a, b *win) int { return a.seq - b.seq })
+	slices.SortFunc(wins, func(a, b *win) int {
+		if a.First != b.First {
+			if a.First {
+				return -1
+			}
+			return 1
+		}
+		return a.seq - b.seq
+	})
 	now := time.Now()
 	for _, w := range wins {
 		m.check(ctx, w, views, now)
@@ -356,7 +368,7 @@ func (m *Manager) reconcile(ctx context.Context) {
 	slots := make([]slot, 0, len(wins))
 	for _, w := range wins {
 		if w.con != 0 {
-			slots = append(slots, slot{w: w, corner: w.Corner, size: w.Size, web: w.Content.Stream == ""})
+			slots = append(slots, slot{w: w, corner: w.Corner, size: w.Size, width: w.Width, height: w.Height, web: w.Content.Stream == ""})
 		}
 	}
 	m.mu.Unlock()
@@ -548,10 +560,11 @@ func (m *Manager) setErr(w *win, s string) {
 }
 
 type slot struct {
-	w      *win
-	corner Corner
-	size   int
-	web    bool
+	w             *win
+	corner        Corner
+	size          int
+	width, height int
+	web           bool
 }
 
 type placement struct {
@@ -566,11 +579,17 @@ func layout(slots []slot, out rect) []placement {
 	offset := map[Corner]int{}
 	for _, s := range slots {
 		width := out.Width * s.size / 100
+		if s.width > 0 && s.height > 0 {
+			width = s.width
+		}
 		if s.web {
 			width = max(width, minWebWidth)
 		}
 		width = min(width, out.Width-2*margin)
 		height := width * 9 / 16
+		if s.width > 0 && s.height > 0 {
+			height = min(s.height, out.Height-2*margin)
+		}
 		c := s.corner
 		if !c.Valid() {
 			c = BottomRight

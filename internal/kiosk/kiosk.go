@@ -54,7 +54,8 @@ type State struct {
 	// CastSource is "airplay" or "youtube" while casting.
 	CastSource string `json:"cast_source,omitempty"`
 
-	PiPs []PiP `json:"pips"`
+	PiPs   []PiP   `json:"pips"`
+	Toasts []Toast `json:"toasts"`
 }
 
 // Event is one entry in the activity feed.
@@ -112,6 +113,9 @@ type Kiosk struct {
 	pip       *pip.Manager
 	pips      map[string]*pipEntry
 	pipSeq    int
+	toasts    map[string]*toastEntry
+	toastSeq  int
+	toastSubs []chan struct{}
 }
 
 // New creates the kiosk. welcomeURL is shown while no default view is set.
@@ -119,8 +123,9 @@ func New(cfg *config.Store, b *browser.Browser, p *player.Player, a *audio.Playe
 	c := cfg.Get()
 	k := &Kiosk{
 		cfg: cfg, browser: b, player: p, audio: a, display: d, welcome: welcomeURL,
-		log:  log.With("component", "kiosk"),
-		pips: map[string]*pipEntry{},
+		log:    log.With("component", "kiosk"),
+		pips:   map[string]*pipEntry{},
+		toasts: map[string]*toastEntry{},
 		state: State{
 			Mode: ModeIdle, Screen: true, Brightness: c.Display.Brightness,
 			Volume: c.Audio.Volume, LastActivity: time.Now(),

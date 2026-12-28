@@ -113,6 +113,26 @@
             <button id="pip-open" class="btn"><svg class="ic"><use href="#i-plus"/></svg><span>Open</span></button>
           </div>
           <ul id="pip-list" class="list compact"></ul>
+          <h3>Toast</h3>
+          <div class="field-row wrap">
+            <label class="field grow"><span>Title</span><input id="toast-title" autocomplete="off"></label>
+            <label class="field w-md"><span>Level</span><select id="toast-level">
+              <option value="info">Info</option>
+              <option value="success">Success</option>
+              <option value="warning">Warning</option>
+              <option value="error">Error</option>
+              <option value="critical">Critical</option>
+            </select></label>
+          </div>
+          <div class="field-row wrap">
+            <label class="field grow"><span>Message</span><input id="toast-message" autocomplete="off"></label>
+            <label class="field w-sm"><span>Seconds</span><input id="toast-duration" type="number" min="0" placeholder="Default"></label>
+          </div>
+          <div class="field-row">
+            <label class="switch-label grow"><input type="checkbox" id="toast-countdown" class="switch"> Countdown bar</label>
+            <button id="toast-dismiss" class="btn">Dismiss all</button>
+            <button id="toast-send" class="btn"><svg class="ic"><use href="#i-play"/></svg><span>Send</span></button>
+          </div>
           <h3>Rotation</h3>
           <div class="field-row">
             <select id="ctl-rotation" class="grow" aria-label="Rotation"></select>

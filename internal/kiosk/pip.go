@@ -251,5 +251,6 @@ func (k *Kiosk) kickPiP() {
 // withPiPs adds the open windows to a state snapshot.
 func (k *Kiosk) withPiPs(st State) State {
 	st.PiPs = k.PiPs()
+	st.Toasts = k.Toasts()
 	return st
 }

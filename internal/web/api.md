@@ -42,6 +42,8 @@ Command endpoints return the kiosk state (see `GET /api/state`, field `state`) a
 | `POST /api/rotation/next` | | Skip to the next view of the running rotation. |
 | `POST /api/cast/stop` | | End a YouTube cast and go back to what was showing. |
 | `POST /api/pip` | `{"name": "printer", "corner": "top-right", "size": 25, "duration": 600, "id": "printer"}` | Open a view as a picture-in-picture window. `corner` defaults to `bottom-right`, `size` (percent of the screen width, 10-60) to 25. `id` is optional: an existing id replaces that window. |
+| `POST /api/toast` | `{"title": "Front door", "message": "…", "level": "warning", "icon": "door", "duration": 20, "countdown": true, "progress": 40, "sticky": false, "corner": "top-right", "sound": "chime", "id": "door"}` | Show a toast, or update the one with that `id`, and return `{"id": "…"}`. Fields are described in the [toasts guide](https://xtremeownage.github.io/pikiosk/guides/toasts/). |
+| `POST /api/toast/dismiss` | `{"id": "door"}` | Dismiss a toast; without `id`, all of them. |
 | `POST /api/pip/close` | `{"id": "pip1"}` | Close a picture-in-picture window; without `id`, close all except the configured ones. |
 | `POST /api/cast/youtube/link` | | Open YouTube's TV app on the kiosk at *Link with TV code* and return `{"code": "123 456 789 012"}`. Takes up to a minute. |
 | `POST /api/screen` | `{"on": false}` | Turn the screen on or off. |
@@ -51,13 +53,13 @@ Command endpoints return the kiosk state (see `GET /api/state`, field `state`) a
 | `POST /api/volume` | `{"value": 50}` | Set the output volume 0-100. |
 | `POST /api/command` | `{"action": "view", "name": "cameras", "duration": 60}` | Run any command by action name, with the same fields as the MQTT `cmd` topic. |
 
-Actions accepted by `POST /api/command` and MQTT: `view`, `url`, `stream`, `stop_stream`, `reload`, `restart_browser`, `enable_view`, `disable_view`, `rotation`, `resume_rotation`, `stop_rotation`, `next`, `play_sound`, `stop_sound`, `volume`, `screen`, `wake`, `brightness`, `reboot`, `pip`, `close_pip`. Fields: `name`, `url`, `path`, `value`, `on`, `duration`, `volume`, `id`, `corner`, `size`.
+Actions accepted by `POST /api/command` and MQTT: `view`, `url`, `stream`, `stop_stream`, `reload`, `restart_browser`, `enable_view`, `disable_view`, `rotation`, `resume_rotation`, `stop_rotation`, `next`, `play_sound`, `stop_sound`, `volume`, `screen`, `wake`, `brightness`, `reboot`, `pip`, `close_pip`, `toast`, `dismiss_toast`. Fields: `name`, `url`, `path`, `value`, `on`, `duration`, `volume`, `id`, `corner`, `size`, `title`, `message`, `level`, `icon`, `progress`, `countdown`, `sticky`, `sound`.
 
 ## State and activity
 
 | Method and path | Returns |
 | --- | --- |
-| `GET /api/state` | `state` (mode, view, URL, screen, brightness, rotation, sound, volume, casting, last activity, `pips`: open picture-in-picture windows), `browser` (running, connected, restarts, `background_tabs`, the visible page `title`), `player`, `mqtt`, `cast`, `youtube` (whether the YouTube cast receiver runs, and `last_search` / `search_from`: the last phone search that reached it), `update` and `device` (CPU temperature, load, memory, IP, version). |
+| `GET /api/state` | `state` (mode, view, URL, screen, brightness, rotation, sound, volume, casting, last activity, `pips`: open picture-in-picture windows, `toasts`: open toasts), `browser` (running, connected, restarts, `background_tabs`, the visible page `title`), `player`, `mqtt`, `cast`, `youtube` (whether the YouTube cast receiver runs, and `last_search` / `search_from`: the last phone search that reached it), `update` and `device` (CPU temperature, load, memory, IP, version). |
 | `GET /api/events` | The latest activity entries: `[{"time", "type", "message"}]`. |
 | `GET /api/screenshot` | A JPEG of the browser page. Streams and AirPlay are drawn over the browser and do not appear. |
 | `POST /api/input` | Remote input into the page. `{"type": "click", "x": 0.5, "y": 0.5}` and `{"type": "scroll", "x": 0.5, "y": 0.5, "dy": 400}` take positions as fractions of the screen; `{"type": "text", "text": "hello"}` types into the focused field; `{"type": "key", "key": "Enter"}` presses Enter, Tab, Backspace, Escape or an arrow key. |

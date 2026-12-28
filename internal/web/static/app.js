@@ -341,6 +341,19 @@ $("#pip-open").addEventListener("click", () => {
   act(() => api("POST", "/api/pip", { name: view, corner, size, duration }), "Opened").then(refreshState);
 });
 
+$("#toast-send").addEventListener("click", () => {
+  const body = {
+    title: $("#toast-title").value.trim(),
+    message: $("#toast-message").value.trim(),
+    level: $("#toast-level").value,
+    duration: Number($("#toast-duration").value) || 0,
+    countdown: $("#toast-countdown").checked,
+  };
+  if (!body.title && !body.message) return toast("Enter a title or a message", true);
+  act(() => api("POST", "/api/toast", body), "Sent").then(refreshState);
+});
+$("#toast-dismiss").addEventListener("click", () => act(() => api("POST", "/api/toast/dismiss"), "Dismissed").then(refreshState));
+
 $("#ctl-reload").addEventListener("click", () => act(() => api("POST", "/api/reload"), "Reloaded"));
 $("#ctl-stop").addEventListener("click", () => act(() => api("POST", "/api/stream/stop"), "Stopped").then(refreshState));
 $("#ctl-screen-on").addEventListener("click", () => act(() => api("POST", "/api/screen", { on: true })).then(refreshState));
