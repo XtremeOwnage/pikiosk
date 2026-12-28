@@ -114,6 +114,7 @@ select { cursor: pointer; }
 .field-row > .field { margin: 0; }
 .grow { flex: 1; }
 .w-sm { width: 120px; flex: none; }
+.w-md { width: 150px; flex: none; }
 .grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 14px; }
 .switches { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 4px; }
 .copy { display: flex; gap: 6px; }
