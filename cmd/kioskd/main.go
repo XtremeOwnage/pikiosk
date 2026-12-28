@@ -88,7 +88,14 @@ func run(log *slog.Logger, stateDir, listen, chromium, mpv string, devtools int,
 	port := listenPort(listen)
 	disp := display.New(runtimeDir)
 	k := kiosk.New(cfg, br, pl, au, disp, "http://127.0.0.1:"+port+"/welcome.html", log)
-	pips := pip.New(br, disp, mpv, runtimeDir, log)
+	windows := browser.New(browser.Options{
+		Binary:     chromium,
+		DataDir:    filepath.Join(stateDir, "chromium-windows"),
+		Port:       devtools + 1,
+		ExtraFlags: chromiumFlags,
+		RuntimeDir: runtimeDir,
+	}, log.With("browser", "windows"))
+	pips := pip.New(br, windows, disp, mpv, runtimeDir, log)
 	k.SetPiP(pips)
 
 	rx := cast.New(envOr("PIKIOSK_UXPLAY", "uxplay"), runtimeDir, log)

@@ -13,7 +13,6 @@ import (
 	"log/slog"
 	"os/exec"
 	"slices"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -46,6 +45,7 @@ const (
 	gap         = 12
 	appIDPrefix = "pikiosk-pip-"
 	mainStream  = "pikiosk-stream"
+	mainBrowser = "chromium"
 )
 
 // Content is what a window shows: a web page, or a stream when Stream is set.
@@ -89,6 +89,7 @@ type win struct {
 func (w *win) title() string { return appIDPrefix + w.ID }
 
 type Manager struct {
+	main       *browser.Browser
 	browser    *browser.Browser
 	display    *display.Display
 	mpv        string
@@ -102,11 +103,17 @@ type Manager struct {
 	// restore lists main windows taken out of full-screen mode, in the
 	// order they go back.
 	restore []int64
+	// toolbar is the height of the main browser's toolbar, kept above the
+	// screen while the browser is out of full-screen mode.
+	toolbar      int
+	sizeLimitOff bool
 }
 
-func New(b *browser.Browser, d *display.Display, mpv, runtimeDir string, log *slog.Logger) *Manager {
+// New makes a Manager. main is the kiosk's browser; windows opens the web
+// windows.
+func New(main, windows *browser.Browser, d *display.Display, mpv, runtimeDir string, log *slog.Logger) *Manager {
 	return &Manager{
-		browser: b, display: d, mpv: mpv, runtimeDir: runtimeDir,
+		main: main, browser: windows, display: d, mpv: mpv, runtimeDir: runtimeDir,
 		log:  log.With("component", "pip"),
 		wins: map[string]*win{}, kick: make(chan struct{}, 1),
 	}
@@ -345,7 +352,15 @@ func (m *Manager) reconcile(ctx context.Context) {
 			pipCons[w.con] = true
 		}
 	}
+	m.measureToolbar(ctx, views, out.Rect)
 	m.mu.Lock()
+	// The kiosk browser shows its toolbar when not full screen, so it
+	// floats with the toolbar above the screen.
+	bar := rect{X: out.Rect.X, Y: out.Rect.Y - m.toolbar, Width: out.Rect.Width, Height: out.Rect.Height + m.toolbar}
+	if !m.sizeLimitOff {
+		cmds = append(cmds, "floating_maximum_size -1 x -1")
+		m.sizeLimitOff = true
+	}
 	for _, v := range views {
 		if pipCons[v.ID] {
 			continue
@@ -356,8 +371,9 @@ func (m *Manager) reconcile(ctx context.Context) {
 			cmds = append(cmds, fmt.Sprintf("[con_id=%d] fullscreen disable, floating enable, border none, resize set %d %d, move absolute position %d %d",
 				v.ID, out.Rect.Width, out.Rect.Height, out.Rect.X, out.Rect.Y))
 			m.addRestoreLocked(v.ID)
-		case v.AppID != mainStream && !strings.HasPrefix(v.AppID, appIDPrefix) && v.FullscreenMode != 0:
-			cmds = append(cmds, fmt.Sprintf("[con_id=%d] fullscreen disable", v.ID))
+		case v.AppID == mainBrowser && (v.FullscreenMode != 0 || !v.floating || v.Rect != bar):
+			cmds = append(cmds, fmt.Sprintf("[con_id=%d] fullscreen disable, floating enable, border none, resize set %d %d, move absolute position %d %d",
+				v.ID, bar.Width, bar.Height, bar.X, bar.Y))
 			m.addRestoreLocked(v.ID)
 		}
 	}
@@ -419,10 +435,32 @@ func (m *Manager) restoreFullscreen(ctx context.Context, views []view) {
 		}
 	}
 	for _, id := range browserCons {
-		_ = m.display.Command(ctx, fmt.Sprintf("[con_id=%d] fullscreen enable", id))
+		_ = m.display.Command(ctx, fmt.Sprintf("[con_id=%d] floating disable, fullscreen enable", id))
 	}
 	for _, id := range streamCons {
 		_ = m.display.Command(ctx, fmt.Sprintf("[con_id=%d] floating disable, fullscreen enable", id))
+	}
+}
+
+// measureToolbar compares the floating kiosk browser's page with its window.
+func (m *Manager) measureToolbar(ctx context.Context, views []view, out rect) {
+	m.mu.Lock()
+	toolbar := m.toolbar
+	m.mu.Unlock()
+	for _, v := range views {
+		if v.AppID != mainBrowser || !v.floating || v.Rect.Y != out.Y-toolbar {
+			continue
+		}
+		h, err := m.main.ViewportHeight(ctx)
+		if err != nil || h > v.Rect.Height {
+			return
+		}
+		if bar := v.Rect.Height - h; bar != toolbar && bar < out.Height/4 {
+			m.mu.Lock()
+			m.toolbar = bar
+			m.mu.Unlock()
+		}
+		return
 	}
 }
 

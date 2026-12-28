@@ -87,10 +87,8 @@ type Browser struct {
 	lastErr   string
 	restarts  int
 
-	// windowMu serialises OpenWindow, which creates windowCtx on first use.
-	windowMu  sync.Mutex
-	windowCtx string
-	windows   map[string]bool
+	windowMu sync.Mutex
+	windows  map[string]bool
 }
 
 func New(opts Options, log *slog.Logger) *Browser {
@@ -206,8 +204,6 @@ func (b *Browser) runOnce(ctx context.Context, wayland string) error {
 	b.mu.Lock()
 	b.running = false
 	b.proc = nil
-	b.windowCtx = ""
-	b.windows = map[string]bool{}
 	b.mu.Unlock()
 	b.dropTabs()
 	if err == nil {
