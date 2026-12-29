@@ -32,3 +32,22 @@ func TestLayoutOutputOffset(t *testing.T) {
 		t.Errorf("got %+v", r)
 	}
 }
+
+func TestBeside(t *testing.T) {
+	out := rect{X: 100, Width: 1920, Height: 1080}
+	got := beside([]placement{
+		{rect: rect{X: 100 + margin, Y: 500, Width: 480, Height: 270}},
+		{rect: rect{X: 100 + 1920 - margin - 300, Y: 10, Width: 300, Height: 169}},
+	}, out)
+	want := rect{X: 100 + 480 + 2*margin, Width: 1920 - 480 - 300 - 4*margin, Height: 1080}
+	if got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+	if got := beside(nil, out); got != out {
+		t.Errorf("no windows: %+v", got)
+	}
+	wide := []placement{{rect: rect{X: 100 + margin, Width: 1400, Height: 700}}}
+	if got := beside(wide, out); got != out {
+		t.Errorf("too wide to leave room: %+v", got)
+	}
+}

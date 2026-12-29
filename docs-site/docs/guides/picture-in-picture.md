@@ -19,6 +19,8 @@ A picture-in-picture (PiP) window shows a view in a corner of the screen, over w
 
 Windows have a border so they stand apart from the view behind them. *Display & sleep → Picture-in-picture and toasts*, or `PUT /api/config/pip_frame` with `{"width": 3, "color": "#5a6472"}`, sets the default width (0-20 px, 0 for none) and the color for all windows; both are the defaults shown. A window's `frame` overrides the width. Toasts have no frame.
 
+*Keep PiPs beside the view*, or `"beside": true` in the same request, narrows the main view so the windows cover none of it: windows in a left corner take a column on the left, right corners a column on the right. The view goes back to full width when the last window closes.
+
 ## Opening and closing
 
 | From | |

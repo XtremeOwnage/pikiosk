@@ -116,6 +116,18 @@ type Manager struct {
 	raiseUntil time.Time
 	frameColor string
 	colorSet   string
+	beside     bool
+}
+
+// SetBeside sets whether the main view narrows to leave room for the windows.
+func (m *Manager) SetBeside(b bool) {
+	m.mu.Lock()
+	changed := m.beside != b
+	m.beside = b
+	m.mu.Unlock()
+	if changed {
+		m.Kick()
+	}
 }
 
 // SetFrameColor sets the color of window frames, #rrggbb.
@@ -374,9 +386,20 @@ func (m *Manager) reconcile(ctx context.Context) {
 	}
 	m.measureToolbar(ctx, views, out.Rect)
 	m.mu.Lock()
+	slots := make([]slot, 0, len(wins))
+	for _, w := range wins {
+		if w.con != 0 {
+			slots = append(slots, slot{w: w, corner: w.Corner, size: w.Size, width: w.Width, height: w.Height, web: w.Content.Stream == ""})
+		}
+	}
+	places := layout(slots, out.Rect)
+	main := out.Rect
+	if m.beside {
+		main = beside(places, out.Rect)
+	}
 	// The kiosk browser shows its toolbar when not full screen, so it
 	// floats with the toolbar above the screen.
-	bar := rect{X: out.Rect.X, Y: out.Rect.Y - m.toolbar, Width: out.Rect.Width, Height: out.Rect.Height + m.toolbar}
+	bar := rect{X: main.X, Y: main.Y - m.toolbar, Width: main.Width, Height: main.Height + m.toolbar}
 	if !m.sizeLimitOff {
 		// New windows map off screen until they are placed.
 		cmds = append(cmds, "floating_maximum_size -1 x -1",
@@ -397,10 +420,10 @@ func (m *Manager) reconcile(ctx context.Context) {
 			continue
 		}
 		switch {
-		case v.AppID == mainStream && (v.FullscreenMode != 0 || !v.floating || v.Rect != out.Rect):
+		case v.AppID == mainStream && (v.FullscreenMode != 0 || !v.floating || v.Rect != main):
 			// Floating so the windows above it can stay in front.
 			cmds = append(cmds, fmt.Sprintf("[con_id=%d] fullscreen disable, floating enable, border none, resize set %d %d, move absolute position %d %d",
-				v.ID, out.Rect.Width, out.Rect.Height, out.Rect.X, out.Rect.Y))
+				v.ID, main.Width, main.Height, main.X, main.Y))
 			m.addRestoreLocked(v.ID)
 		case v.AppID == mainBrowser && (v.FullscreenMode != 0 || !v.floating || v.Rect != bar):
 			cmds = append(cmds, fmt.Sprintf("[con_id=%d] fullscreen disable, floating enable, border none, resize set %d %d, move absolute position %d %d",
@@ -414,15 +437,7 @@ func (m *Manager) reconcile(ctx context.Context) {
 	raise := time.Now().Before(m.raiseUntil)
 	m.mu.Unlock()
 
-	m.mu.Lock()
-	slots := make([]slot, 0, len(wins))
-	for _, w := range wins {
-		if w.con != 0 {
-			slots = append(slots, slot{w: w, corner: w.Corner, size: w.Size, width: w.Width, height: w.Height, web: w.Content.Stream == ""})
-		}
-	}
-	m.mu.Unlock()
-	for _, p := range layout(slots, out.Rect) {
+	for _, p := range places {
 		v, found := findCon(views, p.w.con)
 		if !found {
 			continue
@@ -683,4 +698,22 @@ func layout(slots []slot, out rect) []placement {
 		res = append(res, placement{w: s.w, rect: rect{X: x, Y: y, Width: width, Height: height}})
 	}
 	return res
+}
+
+// beside returns the part of out left of the windows on the right side and
+// right of those on the left side.
+func beside(places []placement, out rect) rect {
+	left, right := 0, 0
+	mid := out.X + out.Width/2
+	for _, p := range places {
+		if p.rect.X+p.rect.Width/2 < mid {
+			left = max(left, p.rect.X+p.rect.Width+margin-out.X)
+		} else {
+			right = max(right, out.X+out.Width-p.rect.X+margin)
+		}
+	}
+	if out.Width-left-right < out.Width/3 {
+		return out
+	}
+	return rect{X: out.X + left, Y: out.Y, Width: out.Width - left - right, Height: out.Height}
 }

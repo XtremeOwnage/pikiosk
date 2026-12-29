@@ -64,7 +64,7 @@ curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
 | [`PUT /api/config/views`](#put-apiconfigviews) | Replace the views. |
 | [`PUT /api/config/rotations`](#put-apiconfigrotations) | Replace the rotations. |
 | [`PUT /api/config/pips`](#put-apiconfigpips) | Picture-in-picture windows kept open over every view. |
-| [`PUT /api/config/pip_frame`](#put-apiconfigpip_frame) | Border around picture-in-picture windows. |
+| [`PUT /api/config/pip_frame`](#put-apiconfigpip_frame) | Picture-in-picture border and placement. |
 | [`PUT /api/config/toasts`](#put-apiconfigtoasts) | Toast defaults. |
 | [`PUT /api/config/audio`](#put-apiconfigaudio) | Volume at boot. |
 | [`PUT /api/config/cast`](#put-apiconfigcast) | AirPlay and YouTube casting. |
@@ -664,7 +664,7 @@ The whole configuration. Secrets read back as `********`; the password hash is l
 | `default_view` | string | View shown at boot when there is no default rotation. |
 | `rotations` | array of [Rotation](#rotation) | Rotations. |
 | `pips` | array of [PiP](#pip) | PiPs stay open over every view. |
-| `pip_frame` | [PiPFrame](#pipframe) | Border around picture-in-picture windows. |
+| `pip_frame` | [PiPFrame](#pipframe) | Picture-in-picture border and placement. |
 | `toasts` | [Toasts](#toasts) | Toast defaults. |
 | `default_rotation` | string | DefaultRotation starts at boot instead of the default view. |
 | `audio` | [Audio](#audio) | Volume at boot. |
@@ -739,7 +739,7 @@ Picture-in-picture windows kept open over every view. Their ids in the state are
 
 ### PUT /api/config/pip_frame
 
-Border around picture-in-picture windows.
+Picture-in-picture border and placement.
 
 **Request**
 
@@ -747,11 +747,13 @@ Border around picture-in-picture windows.
 | --- | --- | --- |
 | `width` | integer | Width in pixels, 0-20; nil means 3. |
 | `color` | string | Color is #rrggbb; empty means #5a6472. |
+| `beside` | boolean | Narrow the main view so PiPs cover none of it; PiPs wider than two thirds of the screen still cover it. |
 
 ```json
 {
   "width": 3,
-  "color": "#5a6472"
+  "color": "#5a6472",
+  "beside": true
 }
 ```
 
@@ -1538,6 +1540,7 @@ PiPFrame is the border drawn around picture-in-picture windows.
 | --- | --- | --- |
 | `width` | integer | Width in pixels, 0-20; nil means 3. |
 | `color` | string | Color is #rrggbb; empty means #5a6472. |
+| `beside` | boolean | Narrow the main view so PiPs cover none of it; PiPs wider than two thirds of the screen still cover it. |
 
 ### Toasts
 
@@ -1637,7 +1640,7 @@ UpdateCheck asks GitHub for new pikiosk releases twice a day. It is on by defaul
 | `default_view` | string | View shown at boot when there is no default rotation. |
 | `rotations` | array of [Rotation](#rotation) | Rotations. |
 | `pips` | array of [PiP](#pip) | PiPs stay open over every view. |
-| `pip_frame` | [PiPFrame](#pipframe) | Border around picture-in-picture windows. |
+| `pip_frame` | [PiPFrame](#pipframe) | Picture-in-picture border and placement. |
 | `toasts` | [Toasts](#toasts) | Toast defaults. |
 | `default_rotation` | string | DefaultRotation starts at boot instead of the default view. |
 | `audio` | [Audio](#audio) | Volume at boot. |

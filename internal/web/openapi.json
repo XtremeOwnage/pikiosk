@@ -266,7 +266,7 @@
                 "$ref": "#/components/schemas/PiPFrame"
               }
             ],
-            "description": "Border around picture-in-picture windows."
+            "description": "Picture-in-picture border and placement."
           },
           "pips": {
             "description": "PiPs stay open over every view.",
@@ -689,6 +689,10 @@
       "PiPFrame": {
         "description": "PiPFrame is the border drawn around picture-in-picture windows.",
         "properties": {
+          "beside": {
+            "description": "Narrow the main view so PiPs cover none of it; PiPs wider than two thirds of the screen still cover it.",
+            "type": "boolean"
+          },
           "color": {
             "description": "Color is #rrggbb; empty means #5a6472.",
             "type": "string"
@@ -2194,11 +2198,16 @@
           "content": {
             "application/json": {
               "example": {
+                "beside": true,
                 "color": "#5a6472",
                 "width": 3
               },
               "schema": {
                 "properties": {
+                  "beside": {
+                    "description": "Narrow the main view so PiPs cover none of it; PiPs wider than two thirds of the screen still cover it.",
+                    "type": "boolean"
+                  },
                   "color": {
                     "description": "Color is #rrggbb; empty means #5a6472.",
                     "type": "string"
@@ -2236,7 +2245,7 @@
             "description": "Error"
           }
         },
-        "summary": "Border around picture-in-picture windows.",
+        "summary": "Picture-in-picture border and placement.",
         "tags": [
           "Configuration"
         ]
