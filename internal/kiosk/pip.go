@@ -223,6 +223,7 @@ func (k *Kiosk) syncPinned(cfg config.Config) {
 	}
 	k.mu.Unlock()
 	m.SetFrameColor(cfg.PiPFrame.FrameColor())
+	m.SetBeside(cfg.PiPFrame.Beside)
 	for _, id := range remove {
 		m.Remove(id)
 	}

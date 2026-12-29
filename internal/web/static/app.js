@@ -1045,6 +1045,7 @@ function fillOverlays() {
   const toasts = config.toasts || {};
   f.frame_width.value = frame.width ?? "";
   f.frame_color.value = frame.color || "#5a6472";
+  f.pip_beside.checked = !!frame.beside;
   f.toast_corner.value = toasts.corner || "top-right";
   for (const l of TOAST_LEVELS) f["sec_" + l].value = toasts.seconds?.[l] ?? "";
 }
@@ -1052,7 +1053,7 @@ function fillOverlays() {
 $("#overlay-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target;
-  const frame = { color: f.frame_color.value };
+  const frame = { color: f.frame_color.value, beside: f.pip_beside.checked };
   if (f.frame_width.value !== "") frame.width = Number(f.frame_width.value);
   const seconds = {};
   for (const l of TOAST_LEVELS) {

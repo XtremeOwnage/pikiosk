@@ -107,6 +107,8 @@ type PiPFrame struct {
 	Width *int `json:"width,omitempty"`
 	// Color is #rrggbb; empty means #5a6472.
 	Color string `json:"color,omitempty"`
+	// Beside narrows the main view so the windows cover none of it.
+	Beside bool `json:"beside,omitempty"`
 }
 
 const (
