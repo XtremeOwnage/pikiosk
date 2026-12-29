@@ -690,7 +690,7 @@
         "description": "PiPFrame is the border drawn around picture-in-picture windows.",
         "properties": {
           "beside": {
-            "description": "Narrow the main view so PiPs cover none of it; PiPs wider than two thirds of the screen still cover it.",
+            "description": "Narrow the main view on one side, the side with the wider PiPs, so they cover none of it; PiPs on the other side and toasts stay over the view.",
             "type": "boolean"
           },
           "color": {
@@ -2205,7 +2205,7 @@
               "schema": {
                 "properties": {
                   "beside": {
-                    "description": "Narrow the main view so PiPs cover none of it; PiPs wider than two thirds of the screen still cover it.",
+                    "description": "Narrow the main view on one side, the side with the wider PiPs, so they cover none of it; PiPs on the other side and toasts stay over the view.",
                     "type": "boolean"
                   },
                   "color": {

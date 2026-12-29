@@ -267,7 +267,7 @@ func (k *Kiosk) toastsChanged() {
 				continue
 			}
 			page := k.localOrigin() + "/toast.html?" + url.Values{"corner": {string(c)}}.Encode()
-			m.Set(pip.Window{ID: id, Corner: c, Width: toastWidth, Height: n*toastHeight + toastPad, First: true, Content: pip.Content{Page: browser.Page{URL: page}}})
+			m.Set(pip.Window{ID: id, Corner: c, Width: toastWidth, Height: n*toastHeight + toastPad, First: true, Overlay: true, Content: pip.Content{Page: browser.Page{URL: page}}})
 		}
 	}
 	k.publish()

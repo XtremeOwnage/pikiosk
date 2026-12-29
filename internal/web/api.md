@@ -747,7 +747,7 @@ Picture-in-picture border and placement.
 | --- | --- | --- |
 | `width` | integer | Width in pixels, 0-20; nil means 3. |
 | `color` | string | Color is #rrggbb; empty means #5a6472. |
-| `beside` | boolean | Narrow the main view so PiPs cover none of it; PiPs wider than two thirds of the screen still cover it. |
+| `beside` | boolean | Narrow the main view on one side, the side with the wider PiPs, so they cover none of it; PiPs on the other side and toasts stay over the view. |
 
 ```json
 {
@@ -1540,7 +1540,7 @@ PiPFrame is the border drawn around picture-in-picture windows.
 | --- | --- | --- |
 | `width` | integer | Width in pixels, 0-20; nil means 3. |
 | `color` | string | Color is #rrggbb; empty means #5a6472. |
-| `beside` | boolean | Narrow the main view so PiPs cover none of it; PiPs wider than two thirds of the screen still cover it. |
+| `beside` | boolean | Narrow the main view on one side, the side with the wider PiPs, so they cover none of it; PiPs on the other side and toasts stay over the view. |
 
 ### Toasts
 

@@ -66,7 +66,9 @@ type Window struct {
 	// First places the window nearest its corner, before the others.
 	First bool
 	// Frame is the border width in pixels.
-	Frame   int
+	Frame int
+	// Overlay keeps the window over the main view when it narrows for the others.
+	Overlay bool
 	Content Content
 }
 
@@ -389,7 +391,7 @@ func (m *Manager) reconcile(ctx context.Context) {
 	slots := make([]slot, 0, len(wins))
 	for _, w := range wins {
 		if w.con != 0 {
-			slots = append(slots, slot{w: w, corner: w.Corner, size: w.Size, width: w.Width, height: w.Height, web: w.Content.Stream == ""})
+			slots = append(slots, slot{w: w, corner: w.Corner, size: w.Size, width: w.Width, height: w.Height, web: w.Content.Stream == "", overlay: w.Overlay})
 		}
 	}
 	places := layout(slots, out.Rect)
@@ -656,11 +658,13 @@ type slot struct {
 	size          int
 	width, height int
 	web           bool
+	overlay       bool
 }
 
 type placement struct {
-	w    *win
-	rect rect
+	w       *win
+	rect    rect
+	overlay bool
 }
 
 // layout places each window in its corner. Windows sharing a corner stack
@@ -695,25 +699,32 @@ func layout(slots []slot, out rect) []placement {
 			y = out.Y + out.Height - margin - height - off
 		}
 		offset[c] = off + height + gap
-		res = append(res, placement{w: s.w, rect: rect{X: x, Y: y, Width: width, Height: height}})
+		res = append(res, placement{w: s.w, rect: rect{X: x, Y: y, Width: width, Height: height}, overlay: s.overlay})
 	}
 	return res
 }
 
-// beside returns the part of out left of the windows on the right side and
-// right of those on the left side.
+// beside returns the part of out beside the windows on one side: the side
+// needing the wider column. Windows on the other side and overlay windows stay
+// over the view.
 func beside(places []placement, out rect) rect {
 	left, right := 0, 0
 	mid := out.X + out.Width/2
 	for _, p := range places {
+		if p.overlay {
+			continue
+		}
 		if p.rect.X+p.rect.Width/2 < mid {
 			left = max(left, p.rect.X+p.rect.Width+margin-out.X)
 		} else {
 			right = max(right, out.X+out.Width-p.rect.X+margin)
 		}
 	}
-	if out.Width-left-right < out.Width/3 {
+	if left == 0 && right == 0 || max(left, right) > out.Width*2/3 {
 		return out
 	}
-	return rect{X: out.X + left, Y: out.Y, Width: out.Width - left - right, Height: out.Height}
+	if left >= right {
+		return rect{X: out.X + left, Y: out.Y, Width: out.Width - left, Height: out.Height}
+	}
+	return rect{X: out.X, Y: out.Y, Width: out.Width - right, Height: out.Height}
 }

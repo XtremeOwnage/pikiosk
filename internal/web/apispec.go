@@ -257,7 +257,7 @@ var fieldDocs = map[string]string{
 	"config.Config.MQTT":                   "MQTT broker.",
 	"config.Config.OIDC":                   "Single sign-on.",
 	"config.Config.PiPFrame":               "Picture-in-picture border and placement.",
-	"config.PiPFrame.Beside":               "Narrow the main view so PiPs cover none of it; PiPs wider than two thirds of the screen still cover it.",
+	"config.PiPFrame.Beside":               "Narrow the main view on one side, the side with the wider PiPs, so they cover none of it; PiPs on the other side and toasts stay over the view.",
 	"config.Config.Rotations":              "Rotations.",
 	"config.Config.Sleep":                  "Screen sleep.",
 	"config.Config.Toasts":                 "Toast defaults.",

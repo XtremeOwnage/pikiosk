@@ -35,13 +35,19 @@ func TestLayoutOutputOffset(t *testing.T) {
 
 func TestBeside(t *testing.T) {
 	out := rect{X: 100, Width: 1920, Height: 1080}
-	got := beside([]placement{
-		{rect: rect{X: 100 + margin, Y: 500, Width: 480, Height: 270}},
-		{rect: rect{X: 100 + 1920 - margin - 300, Y: 10, Width: 300, Height: 169}},
-	}, out)
-	want := rect{X: 100 + 480 + 2*margin, Width: 1920 - 480 - 300 - 4*margin, Height: 1080}
-	if got != want {
-		t.Errorf("got %+v, want %+v", got, want)
+	left := placement{rect: rect{X: 100 + margin, Y: 500, Width: 480, Height: 270}}
+	right := placement{rect: rect{X: 100 + 1920 - margin - 300, Y: 10, Width: 300, Height: 169}}
+	if got, want := beside([]placement{left, right}, out), (rect{X: 100 + 480 + 2*margin, Width: 1920 - 480 - 2*margin, Height: 1080}); got != want {
+		t.Errorf("one side only: got %+v, want %+v", got, want)
+	}
+	if got, want := beside([]placement{right}, out), (rect{X: 100, Width: 1920 - 300 - 2*margin, Height: 1080}); got != want {
+		t.Errorf("right: got %+v, want %+v", got, want)
+	}
+	toast := right
+	toast.rect.Width = 900
+	toast.overlay = true
+	if got, want := beside([]placement{left, toast}, out), (rect{X: 100 + 480 + 2*margin, Width: 1920 - 480 - 2*margin, Height: 1080}); got != want {
+		t.Errorf("overlay ignored: got %+v, want %+v", got, want)
 	}
 	if got := beside(nil, out); got != out {
 		t.Errorf("no windows: %+v", got)
