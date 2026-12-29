@@ -1,0 +1,52 @@
+{
+  "services": {
+    "show_toast": {
+      "service": "mdi:message-alert"
+    },
+    "dismiss_toast": {
+      "service": "mdi:message-off"
+    },
+    "open_pip": {
+      "service": "mdi:picture-in-picture-bottom-right"
+    },
+    "close_pip": {
+      "service": "mdi:picture-in-picture-bottom-right-outline"
+    },
+    "show_view": {
+      "service": "mdi:monitor-dashboard"
+    },
+    "show_url": {
+      "service": "mdi:web"
+    },
+    "play_stream": {
+      "service": "mdi:cctv"
+    },
+    "stop_stream": {
+      "service": "mdi:stop"
+    },
+    "start_rotation": {
+      "service": "mdi:rotate-right"
+    },
+    "next_rotation": {
+      "service": "mdi:skip-next"
+    },
+    "resume_rotation": {
+      "service": "mdi:play"
+    },
+    "stop_rotation": {
+      "service": "mdi:pause"
+    },
+    "play_sound": {
+      "service": "mdi:volume-high"
+    },
+    "stop_sound": {
+      "service": "mdi:volume-off"
+    },
+    "reload": {
+      "service": "mdi:refresh"
+    },
+    "command": {
+      "service": "mdi:console"
+    }
+  }
+}

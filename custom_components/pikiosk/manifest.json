@@ -1,0 +1,13 @@
+{
+  "domain": "pikiosk",
+  "name": "pikiosk",
+  "codeowners": ["@XtremeOwnageDotCom"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://xtremeownage.github.io/pikiosk/guides/home-assistant/",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/XtremeOwnage/pikiosk/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,352 @@
+show_toast:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    title:
+      selector:
+        text: {}
+      example: Print finished
+    message:
+      selector:
+        text:
+          multiline: true
+    level:
+      selector:
+        select:
+          options:
+          - info
+          - success
+          - warning
+          - error
+          - critical
+          translation_key: level
+    icon:
+      selector:
+        text: {}
+      example: printer
+    duration:
+      selector:
+        number:
+          min: 0
+          max: 86400
+          step: 1
+          unit_of_measurement: s
+          mode: box
+    sticky:
+      selector:
+        boolean: {}
+    countdown:
+      selector:
+        boolean: {}
+    progress:
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 1
+          unit_of_measurement: '%'
+          mode: slider
+    sound:
+      selector:
+        text: {}
+    corner:
+      selector:
+        select:
+          options:
+          - top-left
+          - top-right
+          - bottom-left
+          - bottom-right
+          translation_key: corner
+    id:
+      selector:
+        text: {}
+      example: washer
+    options:
+      advanced: true
+      selector:
+        object: {}
+dismiss_toast:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    id:
+      selector:
+        text: {}
+    options:
+      advanced: true
+      selector:
+        object: {}
+open_pip:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    view:
+      selector:
+        text: {}
+      required: true
+      example: Front door
+    id:
+      selector:
+        text: {}
+      example: door
+    corner:
+      selector:
+        select:
+          options:
+          - top-left
+          - top-right
+          - bottom-left
+          - bottom-right
+          translation_key: corner
+    size:
+      selector:
+        number:
+          min: 10
+          max: 60
+          step: 1
+          unit_of_measurement: '%'
+          mode: slider
+    duration:
+      selector:
+        number:
+          min: 0
+          max: 86400
+          step: 1
+          unit_of_measurement: s
+          mode: box
+    frame:
+      selector:
+        number:
+          min: -1
+          max: 20
+          step: 1
+          unit_of_measurement: px
+          mode: box
+    opacity:
+      selector:
+        number:
+          min: 10
+          max: 100
+          step: 5
+          unit_of_measurement: '%'
+          mode: slider
+    options:
+      advanced: true
+      selector:
+        object: {}
+close_pip:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    id:
+      selector:
+        text: {}
+      required: true
+    options:
+      advanced: true
+      selector:
+        object: {}
+show_view:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    view:
+      selector:
+        text: {}
+      required: true
+    duration:
+      selector:
+        number:
+          min: 0
+          max: 86400
+          step: 1
+          unit_of_measurement: s
+          mode: box
+    options:
+      advanced: true
+      selector:
+        object: {}
+show_url:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    url:
+      selector:
+        text: {}
+      required: true
+    duration:
+      selector:
+        number:
+          min: 0
+          max: 86400
+          step: 1
+          unit_of_measurement: s
+          mode: box
+    options:
+      advanced: true
+      selector:
+        object: {}
+play_stream:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    url:
+      selector:
+        text: {}
+      required: true
+      example: rtsp://camera/stream
+    duration:
+      selector:
+        number:
+          min: 0
+          max: 86400
+          step: 1
+          unit_of_measurement: s
+          mode: box
+    options:
+      advanced: true
+      selector:
+        object: {}
+stop_stream:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    options:
+      advanced: true
+      selector:
+        object: {}
+start_rotation:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    rotation:
+      selector:
+        text: {}
+      required: true
+    options:
+      advanced: true
+      selector:
+        object: {}
+next_rotation:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    options:
+      advanced: true
+      selector:
+        object: {}
+resume_rotation:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    options:
+      advanced: true
+      selector:
+        object: {}
+stop_rotation:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    options:
+      advanced: true
+      selector:
+        object: {}
+play_sound:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    sound:
+      selector:
+        text: {}
+      required: true
+      example: doorbell
+    volume:
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 1
+          unit_of_measurement: '%'
+          mode: slider
+    options:
+      advanced: true
+      selector:
+        object: {}
+stop_sound:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    options:
+      advanced: true
+      selector:
+        object: {}
+reload:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    options:
+      advanced: true
+      selector:
+        object: {}
+command:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: pikiosk
+          multiple: true
+    action:
+      selector:
+        text: {}
+      required: true
+      example: wake
+    options:
+      advanced: true
+      selector:
+        object: {}
