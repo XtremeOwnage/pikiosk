@@ -97,7 +97,9 @@ type PiP struct {
 	// Size is the width in percent of the screen; 0 means 25.
 	Size int `json:"size,omitempty"`
 	// Frame overrides the frame width in pixels; -1 means none.
-	Frame    *int `json:"frame,omitempty"`
+	Frame *int `json:"frame,omitempty"`
+	// Opacity overrides the default opacity, 10-100 percent.
+	Opacity  *int `json:"opacity,omitempty"`
 	Disabled bool `json:"disabled,omitempty"`
 }
 
@@ -109,6 +111,27 @@ type PiPFrame struct {
 	Color string `json:"color,omitempty"`
 	// Beside narrows the main view so the windows cover none of it.
 	Beside bool `json:"beside,omitempty"`
+	// Opacity in percent, 10-100; nil means 100.
+	Opacity *int `json:"opacity,omitempty"`
+}
+
+// WindowOpacity returns the opacity for a window with the given override.
+func (f PiPFrame) WindowOpacity(override *int) int {
+	if override != nil {
+		return *override
+	}
+	if f.Opacity != nil {
+		return *f.Opacity
+	}
+	return 100
+}
+
+// ValidOpacity checks an opacity override: 10-100 percent.
+func ValidOpacity(o *int) error {
+	if o != nil && (*o < 10 || *o > 100) {
+		return errors.New("opacity must be 10-100 percent")
+	}
+	return nil
 }
 
 const (
@@ -155,6 +178,16 @@ type Toasts struct {
 	// Seconds is how long each level stays; 0 stays until dismissed. A
 	// missing level uses the built-in default.
 	Seconds map[string]int `json:"seconds,omitempty"`
+	// Opacity in percent, 10-100; nil means 100.
+	Opacity *int `json:"opacity,omitempty"`
+}
+
+// ToastOpacity returns the toast opacity in percent.
+func (t Toasts) ToastOpacity() int {
+	if t.Opacity == nil {
+		return 100
+	}
+	return *t.Opacity
 }
 
 // ToastSeconds returns how long a level stays on screen; 0 stays until
@@ -192,7 +225,7 @@ func (t Toasts) validate() error {
 			return errors.New("toast seconds must be 0-3600")
 		}
 	}
-	return nil
+	return ValidOpacity(t.Opacity)
 }
 
 func (f PiPFrame) validate() error {
@@ -202,7 +235,7 @@ func (f PiPFrame) validate() error {
 	if f.Color != "" && !frameColorPattern.MatchString(f.Color) {
 		return errors.New("frame color must be #rrggbb")
 	}
-	return nil
+	return ValidOpacity(f.Opacity)
 }
 
 var PiPCorners = []string{"top-left", "top-right", "bottom-left", "bottom-right"}
@@ -550,6 +583,9 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("picture-in-picture %d: %w", i+1, err)
 		}
 		if err := ValidFrame(p.Frame); err != nil {
+			return fmt.Errorf("picture-in-picture %d: %w", i+1, err)
+		}
+		if err := ValidOpacity(p.Opacity); err != nil {
 			return fmt.Errorf("picture-in-picture %d: %w", i+1, err)
 		}
 	}

@@ -1046,6 +1046,8 @@ function fillOverlays() {
   f.frame_width.value = frame.width ?? "";
   f.frame_color.value = frame.color || "#5a6472";
   f.pip_beside.checked = !!frame.beside;
+  f.pip_opacity.value = frame.opacity ?? "";
+  f.toast_opacity.value = toasts.opacity ?? "";
   f.toast_corner.value = toasts.corner || "top-right";
   for (const l of TOAST_LEVELS) f["sec_" + l].value = toasts.seconds?.[l] ?? "";
 }
@@ -1055,12 +1057,14 @@ $("#overlay-form").addEventListener("submit", async (e) => {
   const f = e.target;
   const frame = { color: f.frame_color.value, beside: f.pip_beside.checked };
   if (f.frame_width.value !== "") frame.width = Number(f.frame_width.value);
+  if (f.pip_opacity.value !== "") frame.opacity = Number(f.pip_opacity.value);
   const seconds = {};
   for (const l of TOAST_LEVELS) {
     const v = f["sec_" + l].value;
     if (v !== "") seconds[l] = Number(v);
   }
   const toasts = { corner: f.toast_corner.value, seconds };
+  if (f.toast_opacity.value !== "") toasts.opacity = Number(f.toast_opacity.value);
   await act(async () => {
     await api("PUT", "/api/config/pip_frame", frame);
     await api("PUT", "/api/config/toasts", toasts);

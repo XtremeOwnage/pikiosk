@@ -21,6 +21,8 @@ Windows have a border so they stand apart from the view behind them. *Display & 
 
 *Keep PiPs beside the view*, or `"beside": true` in the same request, narrows the main view on one side so the windows there cover none of it: the side whose windows are wider. Windows on the other side and toasts stay over the view. The view goes back to full width when the last window closes.
 
+*PiP opacity* and *Toast opacity* (10-100 %, default 100) set how much of the view shows through. API: `opacity` in `PUT /api/config/pip_frame` and `PUT /api/config/toasts`; a PiP's own `opacity` overrides the default.
+
 ## Opening and closing
 
 | From | |

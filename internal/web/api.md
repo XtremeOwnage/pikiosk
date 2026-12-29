@@ -64,7 +64,7 @@ curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
 | [`PUT /api/config/views`](#put-apiconfigviews) | Replace the views. |
 | [`PUT /api/config/rotations`](#put-apiconfigrotations) | Replace the rotations. |
 | [`PUT /api/config/pips`](#put-apiconfigpips) | Picture-in-picture windows kept open over every view. |
-| [`PUT /api/config/pip_frame`](#put-apiconfigpip_frame) | Picture-in-picture border and placement. |
+| [`PUT /api/config/pip_frame`](#put-apiconfigpip_frame) | Picture-in-picture border, placement and opacity. |
 | [`PUT /api/config/toasts`](#put-apiconfigtoasts) | Toast defaults. |
 | [`PUT /api/config/audio`](#put-apiconfigaudio) | Volume at boot. |
 | [`PUT /api/config/cast`](#put-apiconfigcast) | AirPlay and YouTube casting. |
@@ -415,6 +415,7 @@ Run any command by action name. Takes the same body as the MQTT `…/cmd` topic.
 | `corner` | string | `top-left`, `top-right`, `bottom-left` or `bottom-right`. PiPs default to `bottom-right`, toasts to the configured toast corner. |
 | `size` | integer | PiP width in percent of the screen, 10-60; default 25. The height is 9/16 of the width. |
 | `frame` | integer | PiP frame width in pixels, 0-20, or -1 for none; default from `PUT /api/config/pip_frame`. |
+| `opacity` | integer | PiP opacity in percent, 10-100; default from `PUT /api/config/pip_frame`. |
 | `title` | string | Toast title, up to 200 characters. |
 | `message` | string | Toast body text, up to 1000 characters. |
 | `level` | string | Toast level: `info` (default), `success`, `warning`, `error` or `critical`. |
@@ -454,6 +455,7 @@ Open a view in a picture-in-picture window. Windows in the same corner stack tow
 | `duration` | number | Seconds before the window closes; none keeps it open. |
 | `id` | string | Window id, 1-32 of `a-z`, `0-9`, `_` and `-`; not starting with `config-`. An existing id replaces that window; none makes a new id such as `pip1`. |
 | `frame` | integer | PiP frame width in pixels, 0-20, or -1 for none; default from `PUT /api/config/pip_frame`. |
+| `opacity` | integer | PiP opacity in percent, 10-100; default from `PUT /api/config/pip_frame`. |
 
 ```json
 {
@@ -462,7 +464,8 @@ Open a view in a picture-in-picture window. Windows in the same corner stack tow
   "size": 25,
   "duration": 600,
   "id": "printer",
-  "frame": 4
+  "frame": 4,
+  "opacity": 85
 }
 ```
 
@@ -739,7 +742,7 @@ Picture-in-picture windows kept open over every view. Their ids in the state are
 
 ### PUT /api/config/pip_frame
 
-Picture-in-picture border and placement.
+Picture-in-picture border, placement and opacity.
 
 **Request**
 
@@ -748,12 +751,14 @@ Picture-in-picture border and placement.
 | `width` | integer | Width in pixels, 0-20; nil means 3. |
 | `color` | string | Color is #rrggbb; empty means #5a6472. |
 | `beside` | boolean | Narrow the main view on one side, the side with the wider PiPs, so they cover none of it; PiPs on the other side and toasts stay over the view. |
+| `opacity` | integer | Default PiP opacity in percent, 10-100; 100 when unset. |
 
 ```json
 {
   "width": 3,
   "color": "#5a6472",
-  "beside": true
+  "beside": true,
+  "opacity": 90
 }
 ```
 
@@ -771,6 +776,7 @@ Toast defaults.
 | --- | --- | --- |
 | `corner` | string | Corner is where toasts without one go; empty means top-right. |
 | `seconds` | object of integer | Seconds is how long each level stays; 0 stays until dismissed. A missing level uses the built-in default. |
+| `opacity` | integer | Toast opacity in percent, 10-100; 100 when unset. |
 
 ```json
 {
@@ -781,7 +787,8 @@ Toast defaults.
     "warning": 15,
     "error": 0,
     "critical": 0
-  }
+  },
+  "opacity": 90
 }
 ```
 
@@ -1360,6 +1367,7 @@ PiP is an open picture-in-picture window.
 | `corner` | string | `top-left`, `top-right`, `bottom-left` or `bottom-right`. |
 | `size` | integer | Width in percent of the screen. |
 | `frame` | integer | Frame width override in pixels; -1 is none. |
+| `opacity` | integer | Opacity override in percent. |
 | `until` | string (time) | When it closes; absent for no limit. |
 | `pinned` | boolean | Pinned windows come from the configuration and stay open. |
 | `shown` | boolean | The window is on screen. |
@@ -1530,6 +1538,7 @@ PiP is a picture-in-picture window kept open over every view.
 | `corner` | string | Corner is top-left, top-right, bottom-left or bottom-right. |
 | `size` | integer | Size is the width in percent of the screen; 0 means 25. |
 | `frame` | integer | Frame overrides the frame width in pixels; -1 means none. |
+| `opacity` | integer | Opacity override in percent, 10-100. |
 | `disabled` | boolean | Keep the entry without opening the window. |
 
 ### PiPFrame
@@ -1541,6 +1550,7 @@ PiPFrame is the border drawn around picture-in-picture windows.
 | `width` | integer | Width in pixels, 0-20; nil means 3. |
 | `color` | string | Color is #rrggbb; empty means #5a6472. |
 | `beside` | boolean | Narrow the main view on one side, the side with the wider PiPs, so they cover none of it; PiPs on the other side and toasts stay over the view. |
+| `opacity` | integer | Default PiP opacity in percent, 10-100; 100 when unset. |
 
 ### Toasts
 
@@ -1550,6 +1560,7 @@ Toasts holds toast defaults.
 | --- | --- | --- |
 | `corner` | string | Corner is where toasts without one go; empty means top-right. |
 | `seconds` | object of integer | Seconds is how long each level stays; 0 stays until dismissed. A missing level uses the built-in default. |
+| `opacity` | integer | Toast opacity in percent, 10-100; 100 when unset. |
 
 ### Audio
 

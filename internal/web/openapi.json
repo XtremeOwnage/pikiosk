@@ -584,6 +584,10 @@
             "description": "Window id; configured windows are `config-1`, `config-2`, ….",
             "type": "string"
           },
+          "opacity": {
+            "description": "Opacity override in percent.",
+            "type": "integer"
+          },
           "pinned": {
             "description": "Pinned windows come from the configuration and stay open.",
             "type": "boolean"
@@ -675,6 +679,10 @@
             "description": "Frame overrides the frame width in pixels; -1 means none.",
             "type": "integer"
           },
+          "opacity": {
+            "description": "Opacity override in percent, 10-100.",
+            "type": "integer"
+          },
           "size": {
             "description": "Size is the width in percent of the screen; 0 means 25.",
             "type": "integer"
@@ -696,6 +704,10 @@
           "color": {
             "description": "Color is #rrggbb; empty means #5a6472.",
             "type": "string"
+          },
+          "opacity": {
+            "description": "Default PiP opacity in percent, 10-100; 100 when unset.",
+            "type": "integer"
           },
           "width": {
             "description": "Width in pixels, 0-20; nil means 3.",
@@ -1120,6 +1132,10 @@
           "corner": {
             "description": "Corner is where toasts without one go; empty means top-right.",
             "type": "string"
+          },
+          "opacity": {
+            "description": "Toast opacity in percent, 10-100; 100 when unset.",
+            "type": "integer"
           },
           "seconds": {
             "additionalProperties": {
@@ -1707,6 +1723,10 @@
                     "description": "`true` for on, `false` for off.",
                     "type": "boolean"
                   },
+                  "opacity": {
+                    "description": "PiP opacity in percent, 10-100; default from `PUT /api/config/pip_frame`.",
+                    "type": "integer"
+                  },
                   "path": {
                     "description": "Sound name, a path inside the sound library, or an `http(s)` URL.",
                     "type": "string"
@@ -2200,6 +2220,7 @@
               "example": {
                 "beside": true,
                 "color": "#5a6472",
+                "opacity": 90,
                 "width": 3
               },
               "schema": {
@@ -2211,6 +2232,10 @@
                   "color": {
                     "description": "Color is #rrggbb; empty means #5a6472.",
                     "type": "string"
+                  },
+                  "opacity": {
+                    "description": "Default PiP opacity in percent, 10-100; 100 when unset.",
+                    "type": "integer"
                   },
                   "width": {
                     "description": "Width in pixels, 0-20; nil means 3.",
@@ -2245,7 +2270,7 @@
             "description": "Error"
           }
         },
-        "summary": "Picture-in-picture border and placement.",
+        "summary": "Picture-in-picture border, placement and opacity.",
         "tags": [
           "Configuration"
         ]
@@ -2434,6 +2459,7 @@
             "application/json": {
               "example": {
                 "corner": "top-right",
+                "opacity": 90,
                 "seconds": {
                   "critical": 0,
                   "error": 0,
@@ -2447,6 +2473,10 @@
                   "corner": {
                     "description": "Corner is where toasts without one go; empty means top-right.",
                     "type": "string"
+                  },
+                  "opacity": {
+                    "description": "Toast opacity in percent, 10-100; 100 when unset.",
+                    "type": "integer"
                   },
                   "seconds": {
                     "additionalProperties": {
@@ -3304,6 +3334,7 @@
                 "frame": 4,
                 "id": "printer",
                 "name": "printer",
+                "opacity": 85,
                 "size": 25
               },
               "schema": {
@@ -3327,6 +3358,10 @@
                   "name": {
                     "description": "View name.",
                     "type": "string"
+                  },
+                  "opacity": {
+                    "description": "PiP opacity in percent, 10-100; default from `PUT /api/config/pip_frame`.",
+                    "type": "integer"
                   },
                   "size": {
                     "description": "PiP width in percent of the screen, 10-60; default 25. The height is 9/16 of the width.",

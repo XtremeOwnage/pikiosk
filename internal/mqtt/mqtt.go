@@ -44,6 +44,8 @@ type Command struct {
 	Corner string `json:"corner,omitempty"`
 	Size   int    `json:"size,omitempty"`  // percent of the screen width
 	Frame  *int   `json:"frame,omitempty"` // PiP frame width in pixels, -1 for none
+	// Opacity in percent, 10-100, for picture-in-picture.
+	Opacity *int `json:"opacity,omitempty"`
 	// Toast fields; ID and Corner are shared.
 	Title     string   `json:"title,omitempty"`
 	Message   string   `json:"message,omitempty"`
@@ -400,7 +402,7 @@ func Execute(ctx context.Context, k *kiosk.Kiosk, cmd Command) error {
 	case "stop_cast":
 		return k.StopWebCast(ctx)
 	case "pip":
-		_, err := k.OpenPiP(cmd.ID, cmd.Name, cmd.Corner, cmd.Size, cmd.Frame, d)
+		_, err := k.OpenPiP(cmd.ID, cmd.Name, cmd.Corner, cmd.Size, cmd.Frame, cmd.Opacity, d)
 		return err
 	case "close_pip":
 		return k.ClosePiP(cmd.ID)

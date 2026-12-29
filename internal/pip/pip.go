@@ -69,6 +69,8 @@ type Window struct {
 	Frame int
 	// Overlay keeps the window over the main view when it narrows for the others.
 	Overlay bool
+	// Opacity in percent; 0 means 100.
+	Opacity int
 	Content Content
 }
 
@@ -86,10 +88,11 @@ type win struct {
 	exited chan struct{}
 	con    int64
 	placed rect
-	// placedFrame is the border width last sent to sway.
-	placedFrame int
-	retryAt     time.Time
-	err         string
+	// placedFrame and placedOpacity are the values last sent to sway.
+	placedFrame   int
+	placedOpacity int
+	retryAt       time.Time
+	err           string
 }
 
 func (w *win) title() string { return appIDPrefix + w.ID }
@@ -164,7 +167,7 @@ func (m *Manager) Set(w Window) {
 	nw := &win{Window: w, seq: m.seq}
 	if old != nil {
 		if old.Content.Stream == w.Content.Stream && pageSame(old.Content.Page, w.Content.Page) {
-			old.Corner, old.Size, old.Width, old.Height, old.Frame = w.Corner, w.Size, w.Width, w.Height, w.Frame
+			old.Corner, old.Size, old.Width, old.Height, old.Frame, old.Opacity = w.Corner, w.Size, w.Width, w.Height, w.Frame, w.Opacity
 			nw = nil
 		} else {
 			nw.seq = old.seq
@@ -444,14 +447,18 @@ func (m *Manager) reconcile(ctx context.Context) {
 		if !found {
 			continue
 		}
-		if !v.floating || p.w.placed != p.rect || p.w.placedFrame != p.w.Frame {
-			p.w.placed, p.w.placedFrame = p.rect, p.w.Frame
+		if !v.floating || p.w.placed != p.rect || p.w.placedFrame != p.w.Frame || p.w.placedOpacity != p.w.Opacity {
+			p.w.placed, p.w.placedFrame, p.w.placedOpacity = p.rect, p.w.Frame, p.w.Opacity
 			border := "border none"
 			if p.w.Frame > 0 {
 				border = fmt.Sprintf("border pixel %d", p.w.Frame)
 			}
-			cmds = append(cmds, fmt.Sprintf("[con_id=%d] floating enable, sticky enable, %s, resize set %d %d, move absolute position %d %d",
-				p.w.con, border, p.rect.Width, p.rect.Height, p.rect.X, p.rect.Y))
+			opacity := 1.0
+			if p.w.Opacity > 0 {
+				opacity = float64(p.w.Opacity) / 100
+			}
+			cmds = append(cmds, fmt.Sprintf("[con_id=%d] floating enable, sticky enable, %s, opacity %.2f, resize set %d %d, move absolute position %d %d",
+				p.w.con, border, opacity, p.rect.Width, p.rect.Height, p.rect.X, p.rect.Y))
 		}
 		if raise {
 			cmds = append(cmds, fmt.Sprintf("[con_id=%d] focus", p.w.con))
