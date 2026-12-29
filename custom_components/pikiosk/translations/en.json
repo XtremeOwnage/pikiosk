@@ -1,0 +1,415 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a kiosk",
+        "description": "The API token is on the kiosk's System page.",
+        "data": {
+          "url": "Kiosk URL",
+          "token": "API token"
+        },
+        "data_description": {
+          "url": "Such as http://10.0.0.20"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New API token",
+        "data": {
+          "token": "API token"
+        }
+      },
+      "reconfigure": {
+        "data": {
+          "url": "Kiosk URL",
+          "token": "API token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to the kiosk.",
+      "invalid_auth": "API token rejected."
+    },
+    "abort": {
+      "already_configured": "This kiosk is already added.",
+      "reauth_successful": "Token updated.",
+      "reconfigure_successful": "Kiosk updated.",
+      "wrong_device": "That URL is a different kiosk."
+    }
+  },
+  "exceptions": {
+    "device_required": {
+      "message": "More than one kiosk is set up; pick one."
+    },
+    "no_kiosk": {
+      "message": "No kiosk is loaded."
+    },
+    "not_a_kiosk": {
+      "message": "Device {device_id} is not a kiosk."
+    }
+  },
+  "selector": {
+    "corner": {
+      "options": {
+        "top-left": "Top left",
+        "top-right": "Top right",
+        "bottom-left": "Bottom left",
+        "bottom-right": "Bottom right"
+      }
+    },
+    "level": {
+      "options": {
+        "info": "Info",
+        "success": "Success",
+        "warning": "Warning",
+        "error": "Error",
+        "critical": "Critical"
+      }
+    }
+  },
+  "services": {
+    "show_toast": {
+      "name": "Show toast",
+      "description": "Shows a notification card, or updates the one with the same ID.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "title": {
+          "name": "Title",
+          "description": ""
+        },
+        "message": {
+          "name": "Message",
+          "description": ""
+        },
+        "level": {
+          "name": "Level",
+          "description": ""
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "Built-in name, emoji or image URL."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Seconds; empty uses the level's default."
+        },
+        "sticky": {
+          "name": "Sticky",
+          "description": "Keep until dismissed."
+        },
+        "countdown": {
+          "name": "Countdown",
+          "description": "Bar that runs out when the toast closes."
+        },
+        "progress": {
+          "name": "Progress",
+          "description": "Progress bar, 0-100."
+        },
+        "sound": {
+          "name": "Sound",
+          "description": "Sound to play."
+        },
+        "corner": {
+          "name": "Corner",
+          "description": ""
+        },
+        "id": {
+          "name": "ID",
+          "description": "Same ID replaces or updates the open one."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "dismiss_toast": {
+      "name": "Dismiss toast",
+      "description": "Dismisses a toast; with no ID, all of them.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "id": {
+          "name": "ID",
+          "description": ""
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "open_pip": {
+      "name": "Open picture-in-picture",
+      "description": "Opens a saved view in a picture-in-picture window.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "view": {
+          "name": "View",
+          "description": "Saved view name."
+        },
+        "id": {
+          "name": "ID",
+          "description": "Same ID replaces or updates the open one."
+        },
+        "corner": {
+          "name": "Corner",
+          "description": ""
+        },
+        "size": {
+          "name": "Size",
+          "description": "Width in percent of the screen."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Seconds before it closes; empty keeps it open."
+        },
+        "frame": {
+          "name": "Frame",
+          "description": "Border width; -1 for none."
+        },
+        "opacity": {
+          "name": "Opacity",
+          "description": "Empty uses the kiosk default."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "close_pip": {
+      "name": "Close picture-in-picture",
+      "description": "Closes a picture-in-picture window.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "id": {
+          "name": "ID",
+          "description": ""
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "show_view": {
+      "name": "Show view",
+      "description": "Shows a saved view.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "view": {
+          "name": "View",
+          "description": "Saved view name."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Seconds before going back; empty keeps it."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "show_url": {
+      "name": "Show URL",
+      "description": "Shows a web page that is not a saved view.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "url": {
+          "name": "URL",
+          "description": ""
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Seconds before going back; empty keeps it."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "play_stream": {
+      "name": "Play stream",
+      "description": "Plays a video stream full screen.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "url": {
+          "name": "URL",
+          "description": "Anything mpv plays: RTSP, HLS, MJPEG."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Seconds before going back; empty keeps it."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "stop_stream": {
+      "name": "Stop stream",
+      "description": "Stops the stream.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "start_rotation": {
+      "name": "Start rotation",
+      "description": "Starts a rotation from its first view.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "rotation": {
+          "name": "Rotation",
+          "description": "Rotation name."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "next_rotation": {
+      "name": "Next view",
+      "description": "Skips to the next view of the running rotation.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "resume_rotation": {
+      "name": "Resume rotation",
+      "description": "Resumes the last rotation.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "stop_rotation": {
+      "name": "Stop rotation",
+      "description": "Stays on the current view.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "play_sound": {
+      "name": "Play sound",
+      "description": "Plays a sound.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "sound": {
+          "name": "Sound",
+          "description": "Library name, path or URL."
+        },
+        "volume": {
+          "name": "Volume",
+          "description": "Volume for this sound only."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "stop_sound": {
+      "name": "Stop sound",
+      "description": "Stops the sound.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "reload": {
+      "name": "Reload",
+      "description": "Reloads the visible page.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    },
+    "command": {
+      "name": "Send command",
+      "description": "Runs a kiosk command by action name; other fields go in Extra API fields.",
+      "fields": {
+        "device_id": {
+          "name": "Kiosks",
+          "description": "Kiosks to send to; may be empty when there is one."
+        },
+        "action": {
+          "name": "Action",
+          "description": "Such as wake, screen or brightness."
+        },
+        "options": {
+          "name": "Extra API fields",
+          "description": "Other fields sent as is in the request body."
+        }
+      }
+    }
+  }
+}

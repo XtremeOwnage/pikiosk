@@ -1,6 +1,6 @@
 ---
 title: Home Assistant
-description: MQTT discovery, dashboards without a login, and using the kiosk as a speaker.
+description: MQTT discovery, the pikiosk integration, dashboards without a login, and using the kiosk as a speaker.
 ---
 
 # Home Assistant
@@ -50,6 +50,71 @@ The **Home Assistant discovery** card on the MQTT page has:
 ![The MQTT page with the Home Assistant discovery card](../assets/screenshots/mqtt-dark.png#only-dark)
 
 If the device does not appear, check that the broker user may publish to `homeassistant/#`, and look for `discovery published` or `discovery publish failed` in `journalctl -u pikiosk`.
+
+## pikiosk integration
+
+The `pikiosk` custom integration adds actions with fields for toasts, picture-in-picture windows, views, streams, rotations and sounds. It calls the kiosk's [REST API](../reference/rest-api.md), adds no entities, and joins the device created by MQTT discovery.
+
+### Install
+
+- **HACS**: add `https://github.com/XtremeOwnage/pikiosk` as a custom repository of type *Integration*, then download **pikiosk**.
+- **Manually**: copy `custom_components/pikiosk` into Home Assistant's `config/custom_components/`.
+
+Restart Home Assistant, then *Settings* → *Devices & services* → *Add integration* → **pikiosk**. Enter the kiosk URL and the API token from the kiosk's **System** page.
+
+### Actions
+
+| Action | Fields |
+|---|---|
+| `pikiosk.show_toast` | `title`, `message`, `level`, `icon`, `duration`, `sticky`, `countdown`, `progress`, `sound`, `corner`, `id` |
+| `pikiosk.dismiss_toast` | `id` (none: all) |
+| `pikiosk.open_pip` | `view`, `id`, `corner`, `size`, `duration`, `frame`, `opacity` |
+| `pikiosk.close_pip` | `id` |
+| `pikiosk.show_view` | `view`, `duration` |
+| `pikiosk.show_url` | `url`, `duration` |
+| `pikiosk.play_stream`, `pikiosk.stop_stream` | `url`, `duration` |
+| `pikiosk.start_rotation` | `rotation` |
+| `pikiosk.next_rotation`, `pikiosk.resume_rotation`, `pikiosk.stop_rotation` | |
+| `pikiosk.play_sound`, `pikiosk.stop_sound` | `sound`, `volume` |
+| `pikiosk.reload` | |
+| `pikiosk.command` | `action`, other fields in `options` |
+
+Every action also takes:
+
+- `device_id`: one or more kiosks; optional with a single kiosk
+- `options`: extra fields sent as is in the request body
+
+Actions return the kiosk's response, such as the toast `id`. Toast opacity is a kiosk setting (`PUT /api/config/toasts`), not a toast field.
+
+```yaml
+action: pikiosk.show_toast
+data:
+  id: washer
+  title: Washer
+  message: Done
+  level: success
+  icon: water
+  duration: 30
+```
+
+```yaml
+action: pikiosk.open_pip
+data:
+  view: Front door
+  id: door
+  corner: top-right
+  size: 30
+  duration: 60
+  opacity: 85
+```
+
+```yaml
+action: pikiosk.command
+data:
+  action: brightness
+  options:
+    value: 40
+```
 
 ## Dashboards without a login
 
